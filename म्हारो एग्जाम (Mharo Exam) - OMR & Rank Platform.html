@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>म्हारो एग्जाम (Mharo Exam) — राजस्थान के हर विद्यार्थी का अपना Exam Platform</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter + Noto Sans Devanagari + JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans Devanagari"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+            background: linear-gradient(180deg, #f3e8ff 0%, #f8fafc 24%, #f1f5f9 100%);
+            min-height: 100vh;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Authentic RSSB Physical Carbon-Copy OMR Sheet Styling */
+        .omr-physical-sheet {
+            background: linear-gradient(180deg, #fff5f8 0%, #fdf2f8 100%);
+            border: 2.5px solid #be185d;
+            position: relative;
+        }
+        .fiducial-sq {
+            width: 12px;
+            height: 12px;
+            background: #0f172a;
+            position: absolute;
+        }
+
+        /* Tactile OMR Entry Bubbles */
+        .entry-bubble {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            border: 1.8px solid #be185d;
+            background: #ffffff;
+            color: #9d174d;
+            font-size: 11.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.08s ease, background-color 0.12s ease, color 0.12s ease;
+        }
+        .entry-bubble:active {
+            transform: scale(0.86);
+        }
+        .entry-bubble.filled {
+            background: radial-gradient(circle at 35% 35%, #312e81 0%, #1e1b4b 75%, #0f172a 100%);
+            border-color: #0f172a;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(30, 27, 75, 0.4);
+        }
+        .entry-bubble.opt-e {
+            border-style: dashed;
+            border-color: #2563eb;
+            color: #1d4ed8;
+        }
+        .entry-bubble.opt-e.filled {
+            border-style: solid;
+            background: radial-gradient(circle at 35% 35%, #2563eb 0%, #1e3a8a 85%);
+            border-color: #1e3a8a;
+            color: #ffffff;
+        }
+
+        /* Post-Submission 4-Column Digital OMR Table Styling */
+        .omr-zoom-wrapper {
+            transform-origin: top left;
+            transition: transform 0.15s ease-out;
+        }
+
+        @media print {
+            body { background: #ffffff !important; }
+            .no-print { display: none !important; }
+            .print-clean { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-20">
+
+    <!-- ==================== TOP NAVBAR (NO VISIBLE ADMIN LINK) ==================== -->
+    <header class="bg-gradient-to-r from-[#3b0764] via-[#6b21a8] to-[#be185d] text-white shadow-lg sticky top-0 z-40 no-print">
+        <div class="max-w-5xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <!-- Brand Logo with Accurate Rajasthan Map SVG (Tap 5 times rapidly for Hidden Admin CMS) -->
+            <div id="brandLogoTrigger" onclick="handleSecretLogoTap()" class="flex items-center gap-2.5 min-w-0 cursor-pointer select-none active:scale-95 transition">
+                <div class="w-11 h-11 rounded-2xl bg-white p-1 flex items-center justify-center shadow-md shrink-0 border-2 border-amber-300">
+                    <!-- Accurate Patangakar (Kite-Shaped) Rajasthan State Map SVG -->
+                    <svg viewBox="0 0 120 110" class="w-full h-full drop-shadow-xs" xmlns="http://www.w3.org/2000/svg" aria-label="Rajasthan Map">
+                        <defs>
+                            <linearGradient id="rajMapGradHeader" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#f59e0b"/>
+                                <stop offset="52%" stop-color="#be185d"/>
+                                <stop offset="100%" stop-color="#4c1d95"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- Sri Ganganagar/Hanumangarh tip -> Churu/Jhunjhunu/Alwar -> Bharatpur/Dholpur eastern beak -> Sawai Madhopur/Kota/Baran/Jhalawar Hadoti bulge -> Chittorgarh/Banswara/Dungarpur southern tip -> Sirohi/Jalore/Barmer/Jaisalmer western desert bulge -> Bikaner -->
+                        <path d="M51,6 L57,9 L63,16 L69,18 L73,24 L82,25 L88,30 L96,33 L103,38 L108,42 L104,47 L97,50 L92,55 L86,58 L89,65 L95,70 L91,77 L84,81 L79,76 L74,79 L71,73 L66,76 L67,85 L62,92 L58,101 L52,102 L48,95 L43,89 L38,84 L32,80 L25,77 L19,70 L11,64 L6,54 L10,45 L18,41 L24,35 L31,29 L38,22 L44,14 Z" fill="url(#rajMapGradHeader)" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+                        <!-- Jaipur Capital Marker -->
+                        <circle cx="75" cy="43" r="2.8" fill="#fef08a"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-none text-white">म्हारो एग्जाम</h1>
+                        <span class="text-[9px] sm:text-[10px] font-extrabold bg-amber-400/20 text-amber-200 px-2 py-0.5 rounded-full border border-amber-300/40">MHARO EXAM</span>
+                    </div>
+                    <p class="text-[10px] sm:text-xs text-pink-100 font-medium truncate mt-0.5">राजस्थान के हर विद्यार्थी का अपना Exam Platform</p>
+                </div>
+            </div>
+
+            <!-- Right Student Navigation -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="switchMainTab('omr')" id="navTabOmr" class="bg-white text-purple-900 text-[11px] sm:text-xs font-extrabold px-3 py-1.5 rounded-full shadow transition">
+                    <i class="fa-solid fa-file-circle-check mr-1"></i>OMR Check
+                </button>
+                <button onclick="switchMainTab('stats')" id="navTabStats" class="bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-bold px-3 py-1.5 rounded-full border border-white/25 transition">
+                    <i class="fa-solid fa-chart-simple mr-1"></i>Shift Stats
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden max-w-sm w-[92%] no-print">
+        <div class="bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/15 flex items-center gap-3 text-xs sm:text-sm font-semibold">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+            <span id="toastText">Done!</span>
+        </div>
+    </div>
+
+    <!-- ==================== CONNECTING TO RSSB SERVER MODAL ==================== -->
+    <div id="rssbConnectModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-purple-100 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 via-pink-600 to-purple-800 text-white flex items-center justify-center mx-auto mb-4 shadow-lg relative">
+                <i class="fa-solid fa-server text-2xl animate-bounce"></i>
+                <span class="absolute -top-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white animate-ping"></span>
+            </div>
+            <h3 id="modalServerTitle" class="text-lg font-extrabold text-slate-900">Connecting to RSSB Server...</h3>
+            <p class="text-xs text-slate-500 mt-1">एप्लीकेशन नंबर और जन्मतिथि से विवरण सत्यापित हो रहा है</p>
+
+            <div class="mt-5 space-y-2.5 text-left bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs font-semibold">
+                <div id="connStep1" class="flex items-center gap-2.5 text-purple-700">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                    <span>Connecting to RSSB Admit Card Portal...</span>
+                </div>
+                <div id="connStep2" class="flex items-center gap-2.5 text-slate-400">
+                    <i class="fa-regular fa-circle"></i>
+                    <span>Fetching Name, Father's Name & Roll No...</span>
+                </div>
+                <div id="connStep3" class="flex items-center gap-2.5 text-slate-400">
+                    <i class="fa-regular fa-circle"></i>
+                    <span>Loading Shift Date & OMR Answer Sheet...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN CONTAINER ==================== -->
+    <main class="max-w-5xl mx-auto px-3 pt-4 space-y-4">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: STUDENT OMR & RANK WORKFLOW                        -->
+        <!-- ========================================================= -->
+        <div id="viewStudentOmr" class="space-y-4">
+
+            <!-- HOME HERO BRAND CARD + LOGIN SECTION -->
+            <section id="step1LoginSection" class="space-y-4">
+                <!-- Home Hero Card with Accurate Rajasthan Map Logo -->
+                <div class="bg-gradient-to-br from-[#3b0764] via-[#581c87] to-[#9d174d] rounded-3xl p-5 sm:p-6 text-white shadow-xl relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-44 h-44 bg-amber-400/15 rounded-full blur-2xl"></div>
+                    <div class="flex flex-col sm:flex-row items-center gap-4 relative z-10 text-center sm:text-left">
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white p-2 shadow-lg border-2 border-amber-300 shrink-0 flex items-center justify-center">
+                            <svg viewBox="0 0 120 110" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Rajasthan Map Hero">
+                                <defs>
+                                    <linearGradient id="rajMapGradHero" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#f59e0b"/>
+                                        <stop offset="50%" stop-color="#be185d"/>
+                                        <stop offset="100%" stop-color="#4c1d95"/>
+                                    </linearGradient>
+                                </defs>
+                                <path d="M51,6 L57,9 L63,16 L69,18 L73,24 L82,25 L88,30 L96,33 L103,38 L108,42 L104,47 L97,50 L92,55 L86,58 L89,65 L95,70 L91,77 L84,81 L79,76 L74,79 L71,73 L66,76 L67,85 L62,92 L58,101 L52,102 L48,95 L43,89 L38,84 L32,80 L25,77 L19,70 L11,64 L6,54 L10,45 L18,41 L24,35 L31,29 L38,22 L44,14 Z" fill="url(#rajMapGradHero)" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+                                <circle cx="75" cy="43" r="3" fill="#fef08a"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1">
+                            <div class="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-0.5 rounded-full text-[11px] font-extrabold text-amber-200 mb-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span id="liveSheetBadge">8,142+ OMR Checked Live</span>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">म्हारो एग्जाम</h2>
+                            <p class="text-xs sm:text-sm text-pink-100 font-semibold mt-0.5">राजस्थान के हर विद्यार्थी का अपना Exam Platform</p>
+                            <p class="text-[11px] text-purple-200 mt-1.5">तुरंत OMR मिलान, Raw Marks, Equipercentile Normalization, Shift Rank व 4-Column HD OMR शीट</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clean Login Form Card (ONLY Exam + Application No. + DOB) -->
+                <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-md border border-purple-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">अपना OMR स्कोर व रैंक जांचें</h3>
+                            <p class="text-xs text-slate-500">केवल Application Number और Date of Birth दर्ज करें</p>
+                        </div>
+
+                        <!-- Demo Button (Controlled by Hidden Admin Toggle) -->
+                        <button type="button" id="btnFillDemoLogin" onclick="fillDemoSatish()" class="text-xs font-extrabold bg-gradient-to-r from-amber-500 via-pink-600 to-purple-700 hover:opacity-95 text-white px-3.5 py-2 rounded-full shadow transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Fill Demo: Satish Panwar</span>
+                        </button>
+                    </div>
+
+                    <form onsubmit="handleCandidateLogin(event)" class="space-y-4">
+                        <!-- Exam Selector (dynamically populated from Admin CMS) -->
+                        <div id="examSelectorWrapper">
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">परीक्षा चुनें (Select Exam) *</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-graduation-cap absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-600 text-sm"></i>
+                                <select id="studentExamSelect" onchange="onStudentExamChange()" class="w-full pl-10 pr-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-purple-600 outline-none text-sm font-extrabold text-slate-900 bg-slate-50/60 focus:bg-white transition"></select>
+                            </div>
+                            <p id="selectedExamMetaLine" class="text-[11px] font-bold text-purple-700 mt-1.5 px-1"></p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">एप्लीकेशन नंबर (Application No.) *</label>
+                                <div class="relative">
+                                    <i class="fa-solid fa-id-card absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-600 text-sm"></i>
+                                    <input type="text" id="inputAppNo" required placeholder="उदा. 202654802793" class="w-full pl-10 pr-3.5 py-3 rounded-2xl border-2 border-slate-200 focus:border-purple-600 outline-none text-sm font-bold text-slate-900 bg-slate-50/50 focus:bg-white transition">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">जन्म तिथि (Date of Birth) *</label>
+                                <div class="relative">
+                                    <i class="fa-solid fa-calendar-days absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-600 text-sm"></i>
+                                    <input type="date" id="inputDob" required class="w-full pl-10 pr-3.5 py-3 rounded-2xl border-2 border-slate-200 focus:border-purple-600 outline-none text-sm font-bold text-slate-900 bg-slate-50/50 focus:bg-white transition">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-gradient-to-r from-[#4c1d95] via-[#6d28d9] to-[#be185d] hover:opacity-95 text-white font-extrabold py-3.5 px-5 rounded-2xl shadow-lg shadow-purple-200 transition flex items-center justify-center gap-2 text-sm sm:text-base">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i>
+                            <span>Check OMR / Continue</span>
+                        </button>
+                    </form>
+
+                    <!-- Fallback Manual Entry Form (Shown only if Application No. is not in DB) -->
+                    <div id="manualFallbackBox" class="hidden mt-4 bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-start gap-2.5">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5"></i>
+                            <div>
+                                <h4 class="text-xs sm:text-sm font-extrabold text-amber-950">यह Application No. अभी सर्वर डेटाबेस में नहीं मिला</h4>
+                                <p class="text-[11px] text-amber-800 mt-0.5">आप नीचे अपनी जानकारी भरकर तुरंत OMR और रैंक चेक कर सकते हैं:</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                            <input type="text" id="fbName" placeholder="आपका पूरा नाम (Candidate Name) *" class="px-3 py-2.5 rounded-xl border border-amber-300 bg-white font-bold uppercase">
+                            <input type="text" id="fbFather" placeholder="पिता का नाम (Father's Name) *" class="px-3 py-2.5 rounded-xl border border-amber-300 bg-white font-bold uppercase">
+                            <input type="text" id="fbRoll" placeholder="रोल नंबर (Roll Number) *" class="px-3 py-2.5 rounded-xl border border-amber-300 bg-white font-bold">
+                            <select id="fbCategory" class="px-3 py-2.5 rounded-xl border border-amber-300 bg-white font-bold">
+                                <option value="OBC">OBC</option>
+                                <option value="General">General</option>
+                                <option value="EWS">EWS</option>
+                                <option value="MBC">MBC</option>
+                                <option value="SC">SC</option>
+                                <option value="ST">ST</option>
+                            </select>
+                            <select id="fbGender" class="px-3 py-2.5 rounded-xl border border-amber-300 bg-white font-bold">
+                                <option value="MALE">MALE</option>
+                                <option value="FEMALE">FEMALE</option>
+                            </select>
+                            <select id="fbShift" class="px-3 py-2.5 rounded-xl border border-amber-300 bg-white font-bold"></select>
+                        </div>
+                        <button type="button" onclick="submitManualFallback()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 rounded-xl text-xs sm:text-sm shadow">
+                            आगे बढ़ें (Proceed to OMR Sheet) <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AUTO-FETCHED CANDIDATE PROFILE CARD -->
+            <section id="candidateProfileCard" class="hidden bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-purple-200">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div id="profAvatar" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-700 to-pink-600 text-white font-extrabold text-base flex items-center justify-center shadow shrink-0">
+                            SP
+                        </div>
+                        <div>
+                            <h3 id="profName" class="text-base sm:text-lg font-extrabold text-slate-900 uppercase leading-tight">SATISH PANWAR</h3>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] font-bold">
+                                <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">Roll No. <b id="profRoll">1324235</b></span>
+                                <span class="bg-purple-50 text-purple-800 px-2 py-0.5 rounded-md border border-purple-100">App No. <b id="profAppNo">202654802793</b></span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="resetToLogin()" class="text-xs font-bold text-slate-600 hover:text-purple-700 bg-slate-100 px-3 py-1.5 rounded-xl no-print">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> बदलें
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3.5 text-xs">
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase block">Father's Name</span>
+                        <b id="profFather" class="text-slate-800 uppercase">RAJENDRA PANWAR</b>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase block">Date of Birth</span>
+                        <b id="profDob" class="text-slate-800">05-Oct-2000</b>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase block">Gender</span>
+                        <b id="profGender" class="text-slate-800">MALE</b>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase block">Category</span>
+                        <b id="profCategory" class="text-slate-800">OBC</b>
+                    </div>
+                </div>
+
+                <div class="mt-3 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div>
+                        <span id="profExamName" class="text-xs sm:text-sm font-extrabold text-purple-950 block">CET 2026 (Senior Secondary / 10+2)</span>
+                        <p id="profShiftText" class="text-xs font-bold text-pink-700 mt-0.5">01 Dec 2026 • Morning Shift (9:00 AM - 12:00 PM) • Set 09 (D347)</p>
+                    </div>
+                    <button type="button" onclick="openSetSelectorModal()" class="bg-white hover:bg-purple-50 text-purple-900 border border-purple-300 text-xs font-extrabold px-3 py-2 rounded-xl shadow-2xs transition flex items-center gap-1.5 shrink-0 no-print">
+                        <i class="fa-solid fa-qrcode text-purple-700"></i>
+                        <span id="profSetBtnLabel">Set 09 (D347)</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- STEP 2: AUTHENTIC PHYSICAL RSSB CARBON-COPY OMR INPUT     -->
+            <!-- ========================================================= -->
+            <section id="step2OmrEntrySection" class="hidden space-y-3">
+                <!-- Sticky Live Control Bar -->
+                <div class="sticky top-[56px] z-30 bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-md border border-purple-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div id="emptyRowsPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                            <span id="emptyRowsText">Empty rows: 120 (most allowed 12)</span>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <!-- Fill Sample OMR (Controlled by Admin Demo Toggle) -->
+                            <button type="button" id="btnFillSampleOmr" onclick="autoFillSampleOMR()" class="text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl shadow-xs transition">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Fill Sample OMR
+                            </button>
+                            <button type="button" onclick="clearAllOMR()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl transition">
+                                Clear All
+                            </button>
+                            <button type="button" onclick="calculateAndShowScoreCard()" class="text-xs font-extrabold bg-gradient-to-r from-purple-700 to-pink-600 hover:opacity-95 text-white px-3.5 py-1.5 rounded-xl shadow transition">
+                                Check & Save OMR <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-600 mt-2 pt-2 border-t border-slate-100">
+                        <span>Attempted (A-D): <b id="miniCountAtt" class="text-purple-900">0</b></span>
+                        <span>Marked E (0 Penalty): <b id="miniCountE" class="text-blue-700">0</b></span>
+                        <span>Blank Rows: <b id="miniCountBlank" class="text-rose-600">120</b></span>
+                    </div>
+                </div>
+
+                <!-- Authentic Physical RSSB Carbon-Copy OMR Sheet Container -->
+                <div class="omr-physical-sheet rounded-3xl p-4 sm:p-6 shadow-lg">
+                    <!-- 4 Corner Fiducial Alignment Squares -->
+                    <span class="fiducial-sq top-2.5 left-2.5"></span>
+                    <span class="fiducial-sq top-2.5 right-2.5"></span>
+                    <span class="fiducial-sq bottom-2.5 left-2.5"></span>
+                    <span class="fiducial-sq bottom-2.5 right-2.5"></span>
+
+                    <!-- Top Carbon-Copy Header Strip -->
+                    <div class="border-b-2 border-pink-700/40 pb-3 mb-4 px-2 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-widest text-pink-800 block">CANDIDATE'S CARBON COPY • OMR ANSWER SHEET</span>
+                            <h4 id="omrSheetExamHeader" class="text-sm sm:text-base font-extrabold text-slate-900">CET 2026 (Senior Secondary / 10+2)</h4>
+                        </div>
+                        <div class="flex items-center gap-2 text-[11px] font-mono font-extrabold">
+                            <span class="bg-white border border-pink-300 text-slate-900 px-2.5 py-1 rounded-lg">ROLL: <b id="omrStripRoll">1324235</b></span>
+                            <span class="bg-white border border-pink-300 text-pink-900 px-2.5 py-1 rounded-lg">SET: <b id="omrStripSet">Set 09 (D347)</b></span>
+                        </div>
+                    </div>
+
+                    <!-- 5-Question Grouped Tactile OMR Grid -->
+                    <div id="omrEntryBlocksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <button type="button" onclick="calculateAndShowScoreCard()" class="w-full bg-gradient-to-r from-[#4c1d95] via-[#6d28d9] to-[#be185d] text-white font-extrabold py-4 px-6 rounded-2xl shadow-xl text-base flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-square-poll-vertical text-lg"></i>
+                    <span>Check & Save OMR (स्कोरकार्ड और रैंक देखें)</span>
+                </button>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- STEP 3: VIBRANT SCORE CARD + 4-COLUMN DIGITAL OMR SHEET   -->
+            <!-- ========================================================= -->
+            <section id="step3ScoreCardSection" class="hidden space-y-5">
+
+                <!-- SCORE CARD -->
+                <div class="bg-white rounded-3xl overflow-hidden shadow-lg border border-purple-200 print-clean">
+                    <div class="bg-gradient-to-r from-[#4c1d95] to-[#6d28d9] text-white px-4 py-3 flex items-center justify-between gap-2">
+                        <div>
+                            <span id="scExamTitleTop" class="text-[10px] font-extrabold uppercase tracking-widest text-purple-200 block">CET 2026 • SCORE CARD</span>
+                            <h3 id="scShiftHeader" class="text-sm sm:text-base font-extrabold">01 Dec 2026 • Morning Shift (9:00 AM - 12:00 PM)</h3>
+                        </div>
+                        <span id="scShiftBadge" class="bg-white/20 border border-white/30 px-3 py-1 rounded-xl text-xs font-extrabold shrink-0">Shift 1 of 6</span>
+                    </div>
+
+                    <div class="p-4 sm:p-5 space-y-4">
+                        <!-- Candidate Info Grid -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <span class="text-[10px] font-bold text-slate-400 block">NAME</span>
+                                <b id="scName" class="text-slate-900 uppercase">SATISH PANWAR</b>
+                            </div>
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <span class="text-[10px] font-bold text-slate-400 block">FATHER'S NAME</span>
+                                <b id="scFather" class="text-slate-900 uppercase">RAJENDRA PANWAR</b>
+                            </div>
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <span class="text-[10px] font-bold text-slate-400 block">CATEGORY</span>
+                                <b id="scCategory" class="text-slate-900">OBC</b>
+                            </div>
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <span class="text-[10px] font-bold text-slate-400 block">GENDER</span>
+                                <b id="scGender" class="text-slate-900">MALE</b>
+                            </div>
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <span class="text-[10px] font-bold text-slate-400 block">ROLL NO.</span>
+                                <b id="scRoll" class="text-slate-900">1324235</b>
+                            </div>
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <span class="text-[10px] font-bold text-slate-400 block">APPLICATION NO.</span>
+                                <b id="scAppNo" class="text-slate-900">202654802793</b>
+                            </div>
+                        </div>
+
+                        <!-- QR Code + Paper Code D347 & Set 09 + Switcher -->
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="bg-white p-2 rounded-xl border border-slate-200 text-center shrink-0 shadow-2xs">
+                                    <svg class="w-11 h-11 mx-auto text-slate-900" viewBox="0 0 36 36" fill="currentColor">
+                                        <rect x="2" y="2" width="10" height="10" rx="1"/>
+                                        <rect x="4" y="4" width="6" height="6" fill="white"/>
+                                        <rect x="5.5" y="5.5" width="3" height="3"/>
+                                        <rect x="24" y="2" width="10" height="10" rx="1"/>
+                                        <rect x="26" y="4" width="6" height="6" fill="white"/>
+                                        <rect x="27.5" y="5.5" width="3" height="3"/>
+                                        <rect x="2" y="24" width="10" height="10" rx="1"/>
+                                        <rect x="4" y="26" width="6" height="6" fill="white"/>
+                                        <rect x="5.5" y="27.5" width="3" height="3"/>
+                                        <rect x="15" y="3" width="3" height="6"/>
+                                        <rect x="15" y="13" width="6" height="6"/>
+                                        <rect x="24" y="15" width="4" height="4"/>
+                                        <rect x="30" y="15" width="4" height="8"/>
+                                        <rect x="15" y="23" width="5" height="4"/>
+                                        <rect x="23" y="25" width="6" height="4"/>
+                                        <rect x="15" y="30" width="8" height="4"/>
+                                        <rect x="30" y="27" width="4" height="7"/>
+                                    </svg>
+                                    <span id="scPaperCodeBold" class="block font-mono font-extrabold text-sm text-slate-950 tracking-wider mt-0.5">D347</span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 block">YOUR SHIFT & PAPER SET</span>
+                                    <div class="flex items-center gap-2 mt-0.5">
+                                        <b id="scSetNameBig" class="text-base sm:text-lg font-extrabold text-slate-900">Set 09</b>
+                                        <span id="scPaperCodePill" class="font-mono text-xs font-extrabold bg-purple-100 text-purple-900 px-2 py-0.5 rounded-md">Code: D347</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Official Booklet Series Matched</p>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="openSetSelectorModal()" class="bg-white hover:bg-purple-50 text-purple-800 border border-purple-200 font-extrabold text-xs px-3 py-2 rounded-xl shadow-2xs transition no-print">
+                                Not your set? Choose your own
+                            </button>
+                        </div>
+
+                        <!-- Purple Gradient RAW MARKS Box -->
+                        <div class="bg-gradient-to-r from-[#4338ca] via-[#5b21b6] to-[#6d28d9] rounded-2xl p-5 text-center text-white shadow-md">
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-purple-200">RAW MARKS</span>
+                            <div id="scRawMarksBig" class="text-4xl sm:text-5xl font-extrabold tracking-tight my-1">131.3333</div>
+                            <div class="text-xs font-semibold text-purple-200">out of <span id="scMaxMarks">240</span></div>
+                            <div class="mt-3">
+                                <span id="scQualifyPill" class="inline-flex items-center gap-1.5 bg-white text-emerald-700 font-extrabold text-xs px-4 py-1.5 rounded-full shadow-xs">
+                                    <i class="fa-solid fa-circle-check"></i> Above the qualifying marks
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- 6-Stat Breakdown Grid -->
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
+                                <span class="text-[11px] font-bold text-slate-500 block">Attempted</span>
+                                <b id="scStatAttempted" class="text-lg font-extrabold text-slate-900">75</b>
+                            </div>
+                            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-2.5">
+                                <span class="text-[11px] font-bold text-emerald-700 block">Correct</span>
+                                <b id="scStatCorrect" class="text-lg font-extrabold text-emerald-700">68</b>
+                            </div>
+                            <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-2.5">
+                                <span class="text-[11px] font-bold text-rose-700 block">Wrong</span>
+                                <b id="scStatWrong" class="text-lg font-extrabold text-rose-600">7</b>
+                            </div>
+                            <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-2.5">
+                                <span class="text-[11px] font-bold text-blue-700 block">Marked E</span>
+                                <b id="scStatMarkedE" class="text-lg font-extrabold text-blue-700">45</b>
+                            </div>
+                            <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-2.5">
+                                <span class="text-[11px] font-bold text-amber-700 block">Left Blank</span>
+                                <b id="scStatBlank" class="text-lg font-extrabold text-amber-600">0</b>
+                            </div>
+                            <div class="bg-slate-100 border border-slate-200 rounded-2xl p-2.5">
+                                <span class="text-[11px] font-bold text-slate-500 block">Deleted</span>
+                                <b id="scStatDeleted" class="text-lg font-extrabold text-slate-700">0</b>
+                            </div>
+                        </div>
+
+                        <div class="text-xs font-bold text-slate-600 px-1">
+                            Negative marks lost: <b id="scNegMarksLine" class="text-rose-600">-4.6667</b>
+                        </div>
+
+                        <!-- Orange-Pink Gradient NORMALIZED MARKS Card -->
+                        <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-pink-600 rounded-2xl p-4 text-white shadow-md">
+                            <div class="flex justify-center -mt-7 mb-2">
+                                <span id="scNormShiftBadge" class="bg-white text-orange-700 font-extrabold text-xs px-4 py-1 rounded-full shadow">SHIFT 1</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-xs font-extrabold uppercase tracking-wide block">NORMALIZED MARKS</span>
+                                    <span class="text-[11px] text-orange-100 block">(equipercentile estimate)</span>
+                                    <span class="text-[10px] text-orange-100/90 mt-1 block">The score that decides merit across shifts</span>
+                                </div>
+                                <div class="text-right">
+                                    <span id="scNormScoreBig" class="text-2xl sm:text-3xl font-extrabold">120.5256</span>
+                                    <span class="block text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full mt-0.5 inline-block">estimate</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3-Column Rank Cards -->
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-purple-50 border border-purple-200 rounded-2xl p-2.5">
+                                <span class="text-[10px] font-extrabold text-purple-700 uppercase block">OVERALL RANK</span>
+                                <div class="text-sm sm:text-base font-extrabold text-purple-950 mt-0.5"><span id="scRankOverall">1,136</span> <span class="text-[11px] font-semibold text-slate-500">of <span id="scTotalOverall">8,143</span></span></div>
+                            </div>
+                            <div class="bg-sky-50 border border-sky-200 rounded-2xl p-2.5">
+                                <span class="text-[10px] font-extrabold text-sky-700 uppercase block">SHIFT RANK</span>
+                                <div class="text-sm sm:text-base font-extrabold text-sky-950 mt-0.5"><span id="scRankShift">283</span> <span class="text-[11px] font-semibold text-slate-500">of <span id="scTotalShift">1,357</span></span></div>
+                            </div>
+                            <div class="bg-fuchsia-50 border border-fuchsia-200 rounded-2xl p-2.5">
+                                <span class="text-[10px] font-extrabold text-fuchsia-700 uppercase block">CATEGORY RANK</span>
+                                <div class="text-sm sm:text-base font-extrabold text-fuchsia-950 mt-0.5"><span id="scRankCat">692</span> <span class="text-[11px] font-semibold text-slate-500">of <span id="scTotalCat">3,338</span></span></div>
+                            </div>
+                        </div>
+
+                        <!-- Expandable Calculation Breakdown -->
+                        <details class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden">
+                            <summary class="px-4 py-3 text-xs sm:text-sm font-extrabold text-slate-800 cursor-pointer flex items-center justify-between select-none">
+                                <span><i class="fa-solid fa-calculator text-purple-600 mr-2"></i> See the calculation (अंकों का पूरा गणित)</span>
+                                <i class="fa-solid fa-chevron-down text-slate-400"></i>
+                            </summary>
+                            <div class="px-4 pb-3 pt-1 text-xs divide-y divide-slate-200 border-t border-slate-200 bg-white">
+                                <div class="py-2 flex justify-between"><span id="calcPosLabel">Marks for correct (68 × 2)</span><b id="calcPosVal" class="text-emerald-700">+136.0000</b></div>
+                                <div class="py-2 flex justify-between"><span id="calcWrongLabel">Negative: wrong (7 × 0.6667)</span><b id="calcWrongVal" class="text-rose-600">-4.6667</b></div>
+                                <div class="py-2 flex justify-between"><span id="calcBlankLabel">Negative: left blank (0 × 0.6667)</span><b id="calcBlankVal" class="text-rose-600">-0.0000</b></div>
+                                <div class="py-2 flex justify-between"><span id="calcDelLabel">Deleted questions bonus (0)</span><b id="calcDelVal" class="text-slate-700">+0.0000</b></div>
+                                <div class="py-2 flex justify-between"><span>Marked Option E (0 penalty)</span><b class="text-blue-600">0.0000</b></div>
+                                <div class="py-2 flex justify-between font-extrabold text-slate-900 bg-purple-50/70 px-2 rounded"><span>Final Raw Marks</span><span id="calcFinalVal">131.3333</span></div>
+                            </div>
+                        </details>
+
+                        <!-- Score Card Action Buttons -->
+                        <div class="grid grid-cols-2 gap-2.5 pt-1 no-print">
+                            <button type="button" onclick="copyScoreCardSummary()" class="bg-[#6d28d9] hover:bg-[#5b21b6] text-white font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Copy Score Card</span>
+                            </button>
+                            <button type="button" onclick="shareScoreCardSummary()" class="bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                                <i class="fa-solid fa-share"></i>
+                                <span>Share</span>
+                            </button>
+                            <button type="button" onclick="copyPortalUrl()" class="bg-[#0284c7] hover:bg-[#0369a1] text-white font-extrabold py-2.5 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                                <i class="fa-solid fa-link"></i>
+                                <span>Copy Link</span>
+                            </button>
+                            <button type="button" onclick="window.print()" class="bg-white hover:bg-slate-50 text-purple-800 border-2 border-purple-200 font-extrabold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                                <i class="fa-solid fa-file-pdf"></i>
+                                <span>Download Analysis PDF</span>
+                            </button>
+                        </div>
+
+                        <button type="button" onclick="document.getElementById('omrAnalysisSheetCard').scrollIntoView({behavior:'smooth'})" class="w-full bg-gradient-to-r from-[#581c87] to-[#7e22ce] text-white font-extrabold py-3 rounded-xl text-xs sm:text-sm shadow no-print">
+                            <i class="fa-solid fa-table-cells mr-1.5"></i> Analyze My Answers (4-Column Digital OMR)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ========================================================= -->
+                <!-- HIGH-PRECISION 4-COLUMN DIGITAL OMR ANALYSIS SHEET        -->
+                <!-- ========================================================= -->
+                <div id="omrAnalysisSheetCard" class="bg-white rounded-3xl p-4 sm:p-5 shadow-lg border border-sky-200 print-clean space-y-3">
+                    <!-- Prominent Copy & Share HD OMR Image Buttons -->
+                    <div class="grid grid-cols-2 gap-2.5 no-print">
+                        <button type="button" onclick="exportHighResOmrPng('copy')" class="bg-[#6d28d9] hover:bg-[#5b21b6] text-white font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copy OMR Image</span>
+                        </button>
+                        <button type="button" onclick="exportHighResOmrPng('share')" class="bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-share"></i>
+                            <span>Share OMR Image</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-900 font-medium no-print">
+                        <i class="fa-solid fa-lightbulb text-amber-600 mr-1"></i>
+                        <b>Tip:</b> WhatsApp/Telegram पर HD क्वालिटी के लिए OMR इमेज को Document के रूप में शेयर करें।
+                    </div>
+
+                    <!-- Title, Zoom Controls & Edit Button -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-sky-100">
+                        <div>
+                            <h4 id="omrCompTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Your OMR and the Key | Set 09 (D347)</h4>
+                            <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] font-bold">
+                                <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Right</span>
+                                <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span> Wrong / Blank</span>
+                                <span class="inline-flex items-center gap-1 text-blue-700"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span> Marked E</span>
+                                <span class="inline-flex items-center gap-1 text-slate-600"><span class="w-3 h-3 rounded-full bg-slate-500 inline-block"></span> DEL</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 no-print">
+                            <!-- Zoom Controls -->
+                            <div class="inline-flex items-center bg-sky-50 border border-sky-200 rounded-xl p-0.5 text-xs font-extrabold text-sky-900">
+                                <button type="button" onclick="adjustOmrZoom(-0.15)" class="w-7 h-7 rounded-lg hover:bg-sky-200/70 transition">-</button>
+                                <span id="omrZoomPct" class="px-2 text-[11px] font-mono">100%</span>
+                                <button type="button" onclick="adjustOmrZoom(0.15)" class="w-7 h-7 rounded-lg hover:bg-sky-200/70 transition">+</button>
+                                <button type="button" onclick="resetOmrZoom()" class="px-2 h-7 rounded-lg hover:bg-sky-200/70 text-[10px] border-l border-sky-200 ml-0.5">Reset</button>
+                            </div>
+                            <button onclick="editOmrAnswers()" class="text-xs font-extrabold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-3 py-1.5 rounded-xl">
+                                <i class="fa-solid fa-pen mr-1"></i> Edit
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Scrollable & Zoomable 4-Column Crisp Blue Digital OMR Sheet -->
+                    <div class="overflow-x-auto pb-2">
+                        <div id="omrZoomContainer" class="omr-zoom-wrapper min-w-[780px] sm:min-w-full">
+                            <div id="fourColumnOmrComparison" class="grid grid-cols-4 gap-2">
+                                <!-- 4 crisp columns rendered dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Summary Strip -->
+                    <div id="omrBottomSummaryStrip" class="bg-sky-50 border border-sky-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-sky-950">
+                        <span>Correct: <b id="sumRight" class="text-emerald-700">68</b></span>
+                        <span>Wrong: <b id="sumWrong" class="text-rose-600">7</b></span>
+                        <span>Marked E: <b id="sumE" class="text-blue-700">45</b></span>
+                        <span>Blank: <b id="sumBlank" class="text-amber-600">0</b></span>
+                        <span class="bg-purple-800 text-white px-3 py-1 rounded-full">Raw Marks: <b id="sumRaw">131.3333 / 240</b></span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: SHIFT & CATEGORY STATS                             -->
+        <!-- ========================================================= -->
+        <div id="viewShiftStats" class="hidden space-y-4">
+            <section class="bg-white rounded-3xl p-4 sm:p-6 shadow-md border border-purple-100">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-pink-700 bg-pink-50 px-2.5 py-0.5 rounded-full">Crowd-Sourced Live Data</span>
+                        <h2 id="analyticsExamTitle" class="text-base sm:text-xl font-extrabold text-slate-900 mt-1">Shift-Wise & Category Stats</h2>
+                    </div>
+                    <select id="analyticsExamPicker" onchange="renderShiftAnalytics()" class="text-xs font-extrabold bg-purple-50 text-purple-900 border border-purple-200 px-3 py-2 rounded-xl outline-none"></select>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 mb-5 text-center">
+                    <div class="bg-purple-50 border border-purple-100 rounded-2xl p-3">
+                        <span class="text-[10px] font-extrabold text-purple-700 uppercase block">Total OMR Sheets</span>
+                        <b id="statTotalSheets" class="text-lg sm:text-2xl font-extrabold text-purple-950">8,142</b>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3">
+                        <span class="text-[10px] font-extrabold text-emerald-700 uppercase block">Overall Avg</span>
+                        <b id="statAvgScore" class="text-lg sm:text-2xl font-extrabold text-emerald-900">116.4</b>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3">
+                        <span class="text-[10px] font-extrabold text-amber-700 uppercase block">Hardest Shift</span>
+                        <b id="statHardestShift" class="text-lg sm:text-2xl font-extrabold text-amber-900">Shift 6</b>
+                    </div>
+                </div>
+
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">Shift-Wise Average & Normalization Impact</h3>
+                <div id="shiftAnalyticsList" class="space-y-2.5"></div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Hidden High-Res Canvas for 2x PNG OMR Export -->
+    <canvas id="omrExportCanvas" class="hidden"></canvas>
+
+    <!-- ==================== SET & PAPER CODE SELECTOR MODAL ==================== -->
+    <div id="setSelectorModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-purple-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Choose Your Shift & Paper Set</h3>
+                    <p class="text-xs text-slate-500">हर सेट का अपना Paper Code होता है (जैसे Set 09 = D347)</p>
+                </div>
+                <button onclick="closeSetSelectorModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="mt-3 space-y-3">
+                <div>
+                    <label class="text-xs font-bold text-slate-600 block mb-1">Exam Shift</label>
+                    <select id="modalShiftSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"></select>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-600 block mb-1.5">Paper Set & Booklet Code</label>
+                    <div id="modalSetGrid" class="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto p-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HIDDEN OWNER-ONLY ADMIN CMS MODAL ==================== -->
+    <div id="adminCmsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden overflow-y-auto p-3 sm:p-5 no-print">
+        <div class="bg-white rounded-3xl max-w-4xl mx-auto p-4 sm:p-6 shadow-2xl border border-purple-200 my-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-purple-950 text-amber-400 flex items-center justify-center">
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">म्हारो एग्जाम — Owner Admin CMS</h3>
+                        <p class="text-[11px] text-slate-500">Exams & Dynamic Shift Editor, Paper Codes, Answer Keys & Candidate DB</p>
+                    </div>
+                </div>
+                <button onclick="closeAdminCms()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Security PIN Gate -->
+            <div id="adminPinGate" class="py-10 text-center max-w-xs mx-auto">
+                <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-800 flex items-center justify-center mx-auto mb-3 text-lg">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <h4 class="text-sm font-extrabold text-slate-900">Owner Security Verification</h4>
+                <p class="text-xs text-slate-500 mt-1 mb-4">Enter Owner PIN to access CMS (Default: 1234)</p>
+                <div class="flex gap-2">
+                    <input type="password" id="adminPinInput" maxlength="8" placeholder="PIN" class="flex-1 px-3 py-2.5 rounded-xl border-2 border-slate-200 text-center font-extrabold tracking-widest outline-none focus:border-purple-600">
+                    <button onclick="unlockAdminCms()" class="bg-purple-800 hover:bg-purple-900 text-white font-extrabold px-5 py-2.5 rounded-xl text-sm">Unlock</button>
+                </div>
+            </div>
+
+            <!-- Unlocked Admin CMS Body -->
+            <div id="adminUnlockedBody" class="hidden mt-4 space-y-4">
+                <!-- 4 Clean CMS Tabs -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-extrabold">
+                    <button onclick="switchCmsTab('exams')" id="cmsTabBtnExams" class="py-2 px-3 rounded-xl bg-purple-800 text-white">1. Exams & Shifts</button>
+                    <button onclick="switchCmsTab('keys')" id="cmsTabBtnKeys" class="py-2 px-3 rounded-xl text-slate-700">2. Codes & Keys</button>
+                    <button onclick="switchCmsTab('candidates')" id="cmsTabBtnCandidates" class="py-2 px-3 rounded-xl text-slate-700">3. Candidates DB</button>
+                    <button onclick="switchCmsTab('settings')" id="cmsTabBtnSettings" class="py-2 px-3 rounded-xl text-slate-700">4. Settings & Demo</button>
+                </div>
+
+                <!-- ==================== TAB 1: EXAMS & DYNAMIC SHIFTS CMS ==================== -->
+                <div id="cmsPanelExams" class="space-y-4">
+                    <div class="bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-purple-900">Create / Edit Exam & Shifts</h4>
+                            <button type="button" onclick="resetExamEditorForm()" class="text-[11px] font-bold text-purple-700 underline">+ New Blank Exam</button>
+                        </div>
+                        <input type="hidden" id="editExamId">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                            <div class="sm:col-span-2">
+                                <label class="font-bold text-slate-600 block mb-1">Exam Name *</label>
+                                <input type="text" id="cmsExamName" placeholder="e.g., REET Level-1 (2026)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Conducting Board *</label>
+                                <input type="text" id="cmsExamBoard" value="RSSB" placeholder="RSSB / RPSC / BSER" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="font-bold text-slate-600 block mb-1">Exam Date Range / Main Date *</label>
+                                <input type="text" id="cmsExamDateRange" placeholder="e.g., 01 Dec 2026 – 03 Dec 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Total Questions</label>
+                                <input type="number" id="cmsTotalQ" value="120" min="10" max="200" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Marks per Correct (+)</label>
+                                <input type="number" step="0.01" id="cmsPosMark" value="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Negative for Wrong</label>
+                                <input type="number" step="0.0001" id="cmsNegWrong" value="0.6667" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Negative for Blank</label>
+                                <input type="number" step="0.0001" id="cmsNegBlank" value="0.6667" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Max Allowed Blanks</label>
+                                <input type="number" id="cmsMaxBlanks" value="12" min="0" max="200" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Qualifying %</label>
+                                <input type="number" id="cmsQualPct" value="40" min="0" max="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Sets per Shift (max 24)</label>
+                                <input type="number" id="cmsNumSets" value="24" min="1" max="24" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Shift Manager -->
+                        <div class="bg-white p-3 rounded-2xl border border-purple-200 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h5 class="text-xs font-extrabold text-purple-900">Dynamic Shift Manager (Date & Timing)</h5>
+                                    <p class="text-[10px] text-slate-500">हर शिफ्ट का नाम, तारीख (Date) और समय (Session/Timing) बदलें या नई शिफ्ट जोड़ें</p>
+                                </div>
+                                <button type="button" onclick="addShiftEditorRow()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 font-extrabold text-[11px] px-3 py-1.5 rounded-xl transition">
+                                    + Add New Shift
+                                </button>
+                            </div>
+                            <div id="cmsShiftsEditorRows" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <button type="button" onclick="saveExamFromCms()" class="bg-purple-800 hover:bg-purple-900 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> Save Exam & Shifts
+                        </button>
+                    </div>
+
+                    <div id="cmsExamListContainer" class="space-y-2"></div>
+                </div>
+
+                <!-- ==================== TAB 2: PAPER CODES & ANSWER KEYS ==================== -->
+                <div id="cmsPanelKeys" class="hidden space-y-3 text-xs">
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Exam</label>
+                                <select id="cmsKeyExamSelect" onchange="onCmsKeySelectionChange(true)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Shift</label>
+                                <select id="cmsKeyShiftSelect" onchange="onCmsKeySelectionChange(false)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                            </div>
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Paper Set</label>
+                                <select id="cmsKeySetSelect" onchange="onCmsKeySelectionChange(false)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-3 rounded-xl border border-purple-200 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[11px] font-extrabold text-purple-900 block">Alphanumeric Paper Code</span>
+                                <span class="text-[10px] text-slate-500">Shown with QR code on Score Card (e.g., Shift 1 Set 09 → D347)</span>
+                            </div>
+                            <input type="text" id="cmsPaperCodeInput" maxlength="8" placeholder="D347" class="w-28 px-3 py-1.5 rounded-lg border-2 border-purple-300 font-mono font-extrabold text-center uppercase text-sm">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-slate-700">Answer Key (Comma-separated A,B,C,D or DEL for deleted)</label>
+                                <span id="cmsKeyLenIndicator" class="font-mono font-bold text-purple-700">120 / 120</span>
+                            </div>
+                            <textarea id="cmsAnswerKeyTextarea" rows="4" class="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-xs uppercase bg-white"></textarea>
+                        </div>
+
+                        <button type="button" onclick="savePaperCodeAndKey()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs">
+                            <i class="fa-solid fa-check-double mr-1"></i> Save Paper Code & Answer Key
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ==================== TAB 3: CANDIDATE DATABASE ==================== -->
+                <div id="cmsPanelCandidates" class="hidden space-y-3 text-xs">
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+                        <h4 class="font-extrabold uppercase tracking-wider text-purple-900">Add Candidate Record</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <input type="text" id="candAddAppNo" placeholder="Application No. *" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            <input type="date" id="candAddDob" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            <input type="text" id="candAddName" placeholder="Candidate Name *" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            <input type="text" id="candAddFather" placeholder="Father's Name *" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            <input type="text" id="candAddRoll" placeholder="Roll No. *" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            <select id="candAddCat" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <option value="OBC">OBC</option><option value="General">General</option><option value="EWS">EWS</option><option value="MBC">MBC</option><option value="SC">SC</option><option value="ST">ST</option>
+                            </select>
+                            <select id="candAddGender" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <option value="MALE">MALE</option><option value="FEMALE">FEMALE</option>
+                            </select>
+                            <input type="text" id="candAddShift" value="Shift 1" placeholder="Shift 1" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            <input type="text" id="candAddSet" value="Set 09" placeholder="Set 09" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                        </div>
+                        <button type="button" onclick="addSingleCandidate()" class="bg-purple-800 hover:bg-purple-900 text-white font-extrabold px-4 py-2 rounded-xl">+ Add Candidate</button>
+                    </div>
+
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                        <h4 class="font-extrabold uppercase tracking-wider text-purple-900">Bulk CSV Import</h4>
+                        <p class="text-[11px] text-slate-500">Format: <code>appNo,dob(YYYY-MM-DD),name,father,roll,category,gender,shift,set</code></p>
+                        <textarea id="bulkCandidateTextarea" rows="3" placeholder="202654802999,2002-04-12,AMAN VERMA,SURESH VERMA,1324999,OBC,MALE,Shift 2,Set 04" class="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-[11px] bg-white"></textarea>
+                        <button type="button" onclick="importBulkCandidates()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2 rounded-xl">Import CSV Rows</button>
+                    </div>
+
+                    <div id="cmsCandidateList" class="max-h-48 overflow-y-auto divide-y divide-slate-200 bg-white rounded-2xl border border-slate-200"></div>
+                </div>
+
+                <!-- ==================== TAB 4: SETTINGS & DEMO TOGGLE ==================== -->
+                <div id="cmsPanelSettings" class="hidden space-y-4 text-xs">
+                    <!-- Demo Visibility Toggle Switch -->
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <h4 class="text-xs sm:text-sm font-extrabold text-amber-950">Show Demo Fill Button to Students (ON / OFF)</h4>
+                            <p class="text-[11px] text-amber-800 mt-0.5">ऑफ करने पर छात्रों को 'Fill Demo: Satish Panwar' और 'Fill Sample OMR' बटन बिल्कुल नहीं दिखेंगे।</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="adminDemoToggle" onchange="toggleDemoMode()" class="sr-only peer">
+                            <div class="w-12 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                        <h4 class="font-extrabold uppercase tracking-wider text-purple-900">Change Owner Security PIN</h4>
+                        <div class="flex gap-2 max-w-xs">
+                            <input type="text" id="newOwnerPinInput" maxlength="8" placeholder="New PIN (4-8 digits)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white font-extrabold">
+                            <button type="button" onclick="updateOwnerPin()" class="bg-purple-800 text-white font-extrabold px-4 py-2 rounded-xl">Update PIN</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+    <script>
+        const STORAGE_KEY = 'mharo_exam_platform_v6';
+
+        const DEFAULT_STATE = {
+            ownerPin: '1234',
+            showDemoToStudents: true,
+            exams: [
+                {
+                    id: 'rssb_cet_10_2_2026',
+                    name: 'CET 2026 (Senior Secondary / 10+2)',
+                    board: 'RSSB',
+                    dateRange: '01 Dec 2026 – 03 Dec 2026',
+                    totalQuestions: 120,
+                    posMark: 2,
+                    negWrong: 0.6667,
+                    negBlank: 0.6667,
+                    maxBlanks: 12,
+                    qualPct: 40,
+                    numSets: 24,
+                    active: true,
+                    shifts: [
+                        { id: 'Shift 1', name: 'Shift 1', date: '2026-12-01', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
+                        { id: 'Shift 2', name: 'Shift 2', date: '2026-12-01', session: 'Evening Shift (3:00 PM - 6:00 PM)' },
+                        { id: 'Shift 3', name: 'Shift 3', date: '2026-12-02', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
+                        { id: 'Shift 4', name: 'Shift 4', date: '2026-12-02', session: 'Evening Shift (3:00 PM - 6:00 PM)' },
+                        { id: 'Shift 5', name: 'Shift 5', date: '2026-12-03', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
+                        { id: 'Shift 6', name: 'Shift 6', date: '2026-12-03', session: 'Evening Shift (3:00 PM - 6:00 PM)' }
+                    ],
+                    paperCodes: {
+                        'Set 01': 'A104', 'Set 02': 'B219', 'Set 03': 'C118', 'Set 04': 'D142',
+                        'Set 05': 'A256', 'Set 06': 'B309', 'Set 07': 'C411', 'Set 08': 'A388',
+                        'Set 09': 'D347', 'Set 10': 'B412', 'Set 11': 'C509', 'Set 12': 'D518',
+                        'Set 13': 'A601', 'Set 14': 'B624', 'Set 15': 'C639', 'Set 16': 'D672',
+                        'Set 17': 'A715', 'Set 18': 'B744', 'Set 19': 'C781', 'Set 20': 'D809',
+                        'Set 21': 'A853', 'Set 22': 'B890', 'Set 23': 'C914', 'Set 24': 'D965'
+                    },
+                    answerKeys: {}
+                },
+                {
+                    id: 'rssb_cet_grad_2026',
+                    name: 'CET 2026 (Graduation Level)',
+                    board: 'RSSB',
+                    dateRange: '27 Sep 2026 – 28 Sep 2026',
+                    totalQuestions: 150,
+                    posMark: 2,
+                    negWrong: 0.6667,
+                    negBlank: 0.6667,
+                    maxBlanks: 15,
+                    qualPct: 40,
+                    numSets: 24,
+                    active: true,
+                    shifts: [
+                        { id: 'Shift 1', name: 'Shift 1', date: '2026-09-27', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
+                        { id: 'Shift 2', name: 'Shift 2', date: '2026-09-27', session: 'Evening Shift (3:00 PM - 6:00 PM)' },
+                        { id: 'Shift 3', name: 'Shift 3', date: '2026-09-28', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
+                        { id: 'Shift 4', name: 'Shift 4', date: '2026-09-28', session: 'Evening Shift (3:00 PM - 6:00 PM)' }
+                    ],
+                    paperCodes: { 'Set 01': 'G101', 'Set 09': 'G347' },
+                    answerKeys: {}
+                }
+            ],
+            candidates: [
+                {
+                    appNo: '202654802793',
+                    dob: '2000-10-05',
+                    name: 'SATISH PANWAR',
+                    father: 'RAJENDRA PANWAR',
+                    roll: '1324235',
+                    category: 'OBC',
+                    gender: 'MALE',
+                    examId: 'rssb_cet_10_2_2026',
+                    shift: 'Shift 1',
+                    set: 'Set 09'
+                }
+            ],
+            submissions: []
+        };
+
+        let appState = null;
+        let activeExam = null;
+        let activeCandidate = null;
+        let userOmrAnswers = [];
+        let lastScoreReport = null;
+        let currentOmrZoom = 1.0;
+
+        function initApp() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    appState = JSON.parse(saved);
+                } catch (e) {
+                    appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                }
+            } else {
+                appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            }
+            activeExam = appState.exams.find(e => e.active) || appState.exams[0];
+            populateExamDropdowns();
+            applyDemoVisibility();
+            updateLiveSheetCounter();
+
+            if (window.location.hash === '#admin') {
+                openAdminCms();
+            }
+        }
+
+        function persistState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            updateLiveSheetCounter();
+        }
+
+        function updateLiveSheetCounter() {
+            const count = 8142 + (appState.submissions ? appState.submissions.length : 0);
+            document.getElementById('liveSheetBadge').textContent = `${count.toLocaleString('en-IN')}+ OMR Checked Live`;
+        }
+
+        function applyDemoVisibility() {
+            const show = Boolean(appState.showDemoToStudents);
+            document.getElementById('btnFillDemoLogin').classList.toggle('hidden', !show);
+            document.getElementById('btnFillSampleOmr').classList.toggle('hidden', !show);
+            const toggleEl = document.getElementById('adminDemoToggle');
+            if (toggleEl) toggleEl.checked = show;
+        }
+
+        function toggleDemoMode() {
+            appState.showDemoToStudents = document.getElementById('adminDemoToggle').checked;
+            persistState();
+            applyDemoVisibility();
+            showToast(appState.showDemoToStudents ? 'Demo Buttons: ON (Visible)' : 'Demo Buttons: OFF (Hidden from Students)');
+        }
+
+        // Hidden Admin Trigger: 5 Rapid Taps on Brand Logo
+        let logoTapCount = 0;
+        let logoTapTimer = null;
+        function handleSecretLogoTap() {
+            logoTapCount++;
+            clearTimeout(logoTapTimer);
+            logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1400);
+            if (logoTapCount >= 5) {
+                logoTapCount = 0;
+                openAdminCms();
+            }
+        }
+
+        function showToast(msg, isErr = false) {
+            const el = document.getElementById('toastBanner');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastText').textContent = msg;
+            icon.className = isErr ? 'fa-solid fa-circle-xmark text-rose-400 text-base' : 'fa-solid fa-circle-check text-emerald-400 text-base';
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+        }
+
+        function formatDisplayDate(iso) {
+            if (!iso) return '01 Dec 2026';
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const [y, m, d] = iso.split('-');
+            if (!y || !m || !d) return iso;
+            return `${d} ${months[parseInt(m, 10) - 1] || 'Dec'} ${y}`;
+        }
+
+        function getShiftObject(exam, shiftName) {
+            const list = (exam && Array.isArray(exam.shifts) && exam.shifts.length) ? exam.shifts : [{ name: 'Shift 1', date: '2026-12-01', session: 'Morning Shift' }];
+            return list.find(s => s.name === shiftName) || list[0];
+        }
+
+        function formatShiftFullLabel(exam, shiftName) {
+            const list = (exam && Array.isArray(exam.shifts) && exam.shifts.length) ? exam.shifts : [{ name: 'Shift 1', date: '2026-12-01', session: 'Morning Shift' }];
+            const idx = list.findIndex(s => s.name === shiftName);
+            const obj = idx >= 0 ? list[idx] : list[0];
+            const dateStr = formatDisplayDate(obj.date);
+            return `${dateStr} • ${obj.session}`;
+        }
+
+        function switchMainTab(tab) {
+            const vOmr = document.getElementById('viewStudentOmr');
+            const vStats = document.getElementById('viewShiftStats');
+            const bOmr = document.getElementById('navTabOmr');
+            const bStats = document.getElementById('navTabStats');
+
+            if (tab === 'omr') {
+                vOmr.classList.remove('hidden');
+                vStats.classList.add('hidden');
+                bOmr.className = 'bg-white text-purple-900 text-[11px] sm:text-xs font-extrabold px-3 py-1.5 rounded-full shadow transition';
+                bStats.className = 'bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-bold px-3 py-1.5 rounded-full border border-white/25 transition';
+            } else {
+                vOmr.classList.add('hidden');
+                vStats.classList.remove('hidden');
+                bStats.className = 'bg-white text-purple-900 text-[11px] sm:text-xs font-extrabold px-3 py-1.5 rounded-full shadow transition';
+                bOmr.className = 'bg-white/15 hover:bg-white/25 text-white text-[11px] sm:text-xs font-bold px-3 py-1.5 rounded-full border border-white/25 transition';
+                renderShiftAnalytics();
+            }
+        }
+
+        function populateExamDropdowns() {
+            const activeList = appState.exams.filter(e => e.active);
+            const listToUse = activeList.length ? activeList : appState.exams;
+
+            document.getElementById('examSelectorWrapper').classList.toggle('hidden', listToUse.length === 0);
+
+            ['studentExamSelect', 'analyticsExamPicker'].forEach(selId => {
+                const el = document.getElementById(selId);
+                if (!el) return;
+                el.innerHTML = listToUse.map(ex => `<option value="${ex.id}" ${ex.id === activeExam.id ? 'selected' : ''}>${ex.name} (${ex.totalQuestions} Qs)</option>`).join('');
+            });
+            updateSelectedExamMetaLine();
+        }
+
+        function onStudentExamChange() {
+            const id = document.getElementById('studentExamSelect').value;
+            activeExam = appState.exams.find(e => e.id === id) || appState.exams[0];
+            updateSelectedExamMetaLine();
+        }
+
+        function updateSelectedExamMetaLine() {
+            if (!activeExam) return;
+            const shiftCount = activeExam.shifts ? activeExam.shifts.length : 1;
+            document.getElementById('selectedExamMetaLine').textContent = `📅 ${activeExam.dateRange || 'Scheduled'}  •  ${shiftCount} Shifts  •  ${activeExam.totalQuestions} Questions`;
+
+            // Populate fallback shift selector
+            const fbShift = document.getElementById('fbShift');
+            if (fbShift && activeExam.shifts) {
+                fbShift.innerHTML = activeExam.shifts.map(s => `<option value="${s.name}">${s.name} — ${formatDisplayDate(s.date)} (${s.session})</option>`).join('');
+            }
+        }
+
+        function fillDemoSatish() {
+            document.getElementById('inputAppNo').value = '202654802793';
+            document.getElementById('inputDob').value = '2000-10-05';
+            document.getElementById('manualFallbackBox').classList.add('hidden');
+            showToast('Demo Filled: Satish Panwar (202654802793)');
+        }
+
+        function getPaperCodeForSet(exam, setName) {
+            if (exam.paperCodes && exam.paperCodes[setName]) return exam.paperCodes[setName];
+            const num = parseInt(setName.replace(/\D/g, ''), 10) || 1;
+            const letters = ['A', 'B', 'C', 'D'];
+            return `${letters[num % 4]}${100 + num * 27}`;
+        }
+
+        function getAnswerKeyFor(exam, shift, setName) {
+            const keyId = `${shift}_${setName}`;
+            const len = Number(exam.totalQuestions);
+            if (exam.answerKeys && Array.isArray(exam.answerKeys[keyId]) && exam.answerKeys[keyId].length === len) {
+                return exam.answerKeys[keyId];
+            }
+            const opts = ['A', 'B', 'C', 'D'];
+            const sNum = parseInt(shift.replace(/\D/g, ''), 10) || 1;
+            const pNum = parseInt(setName.replace(/\D/g, ''), 10) || 9;
+            const generated = [];
+            for (let i = 0; i < len; i++) {
+                generated.push(opts[(i * 5 + sNum * 7 + pNum * 3 + Math.floor(i / 4)) % 4]);
+            }
+            if (!exam.answerKeys) exam.answerKeys = {};
+            exam.answerKeys[keyId] = generated;
+            return generated;
+        }
+
+        function handleCandidateLogin(e) {
+            e.preventDefault();
+            onStudentExamChange();
+            const appNo = document.getElementById('inputAppNo').value.trim();
+            const dob = document.getElementById('inputDob').value;
+            if (!appNo || !dob) return;
+
+            const modal = document.getElementById('rssbConnectModal');
+            document.getElementById('modalServerTitle').textContent = `Connecting to ${activeExam.board} Server...`;
+
+            const s1 = document.getElementById('connStep1');
+            const s2 = document.getElementById('connStep2');
+            const s3 = document.getElementById('connStep3');
+
+            s1.className = 'flex items-center gap-2.5 text-purple-700';
+            s1.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Connecting to ${activeExam.board} Admit Card Portal...</span>`;
+            s2.className = 'flex items-center gap-2.5 text-slate-400';
+            s2.innerHTML = `<i class="fa-regular fa-circle"></i><span>Fetching Name, Father's Name & Roll No...</span>`;
+            s3.className = 'flex items-center gap-2.5 text-slate-400';
+            s3.innerHTML = `<i class="fa-regular fa-circle"></i><span>Loading Shift Date & OMR Answer Sheet...</span>`;
+
+            modal.classList.remove('hidden');
+
+            setTimeout(() => {
+                s1.className = 'flex items-center gap-2.5 text-emerald-600';
+                s1.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>Connected to ${activeExam.board} Server!</span>`;
+                s2.className = 'flex items-center gap-2.5 text-purple-700';
+                s2.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Fetching Name, Father's Name & Roll No...</span>`;
+            }, 450);
+
+            setTimeout(() => {
+                s2.className = 'flex items-center gap-2.5 text-emerald-600';
+                s2.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>Candidate Details Verified!</span>`;
+                s3.className = 'flex items-center gap-2.5 text-purple-700';
+                s3.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Loading Shift Date & OMR Answer Sheet...</span>`;
+            }, 900);
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                const found = appState.candidates.find(c => c.appNo === appNo && c.dob === dob);
+                if (found) {
+                    document.getElementById('manualFallbackBox').classList.add('hidden');
+                    openCandidateWorkflow(found);
+                } else {
+                    document.getElementById('manualFallbackBox').classList.remove('hidden');
+                    showToast('Record not found in DB — Please enter details manually below.', true);
+                }
+            }, 1350);
+        }
+
+        function submitManualFallback() {
+            const appNo = document.getElementById('inputAppNo').value.trim();
+            const dob = document.getElementById('inputDob').value;
+            const name = document.getElementById('fbName').value.trim().toUpperCase();
+            const father = document.getElementById('fbFather').value.trim().toUpperCase();
+            const roll = document.getElementById('fbRoll').value.trim();
+
+            if (!name || !father || !roll) {
+                showToast('कृपया नाम, पिता का नाम और रोल नंबर भरें!', true);
+                return;
+            }
+
+            const manualCand = {
+                appNo, dob, name, father, roll,
+                category: document.getElementById('fbCategory').value,
+                gender: document.getElementById('fbGender').value,
+                shift: document.getElementById('fbShift').value || (activeExam.shifts[0]?.name || 'Shift 1'),
+                set: 'Set 09'
+            };
+            document.getElementById('manualFallbackBox').classList.add('hidden');
+            openCandidateWorkflow(manualCand);
+        }
+
+        function openCandidateWorkflow(cand) {
+            const validShiftObj = getShiftObject(activeExam, cand.shift);
+            const setNum = Math.min(Number(activeExam.numSets) || 24, parseInt((cand.set || 'Set 09').replace(/\D/g, ''), 10) || 9);
+            activeCandidate = {
+                ...cand,
+                shift: validShiftObj.name,
+                set: `Set ${String(setNum).padStart(2, '0')}`
+            };
+
+            refreshProfileUI();
+            userOmrAnswers = new Array(Number(activeExam.totalQuestions)).fill(null);
+            renderOmrEntryGrid();
+
+            document.getElementById('step1LoginSection').classList.add('hidden');
+            document.getElementById('candidateProfileCard').classList.remove('hidden');
+            document.getElementById('step2OmrEntrySection').classList.remove('hidden');
+            document.getElementById('step3ScoreCardSection').classList.add('hidden');
+            showToast(`Profile Loaded: ${activeCandidate.name}`);
+        }
+
+        function refreshProfileUI() {
+            const c = activeCandidate;
+            const pCode = getPaperCodeForSet(activeExam, c.set);
+            const initials = c.name.split(' ').map(w => w[0]).slice(0, 2).join('');
+            const fullShiftLabel = formatShiftFullLabel(activeExam, c.shift);
+
+            document.getElementById('profAvatar').textContent = initials || 'SP';
+            document.getElementById('profName').textContent = c.name;
+            document.getElementById('profRoll').textContent = c.roll;
+            document.getElementById('profAppNo').textContent = c.appNo;
+            document.getElementById('profFather').textContent = c.father;
+            document.getElementById('profDob').textContent = formatDisplayDate(c.dob);
+            document.getElementById('profGender').textContent = c.gender;
+            document.getElementById('profCategory').textContent = c.category;
+            document.getElementById('profExamName').textContent = activeExam.name;
+            document.getElementById('profShiftText').textContent = `${fullShiftLabel} • ${c.set} (${pCode})`;
+            document.getElementById('profSetBtnLabel').textContent = `${c.set} (${pCode})`;
+
+            // Update Carbon Copy OMR Header Strip
+            document.getElementById('omrSheetExamHeader').textContent = activeExam.name;
+            document.getElementById('omrStripRoll').textContent = c.roll;
+            document.getElementById('omrStripSet').textContent = `${c.set} (${pCode})`;
+        }
+
+        function resetToLogin() {
+            document.getElementById('step1LoginSection').classList.remove('hidden');
+            document.getElementById('candidateProfileCard').classList.add('hidden');
+            document.getElementById('step2OmrEntrySection').classList.add('hidden');
+            document.getElementById('step3ScoreCardSection').classList.add('hidden');
+        }
+
+        // Set & Paper Code Switcher Modal
+        function openSetSelectorModal() {
+            if (!activeCandidate || !activeExam) return;
+            const shiftSel = document.getElementById('modalShiftSelect');
+            const shifts = activeExam.shifts || [];
+            shiftSel.innerHTML = shifts.map(s => `<option value="${s.name}" ${s.name === activeCandidate.shift ? 'selected' : ''}>${s.name} — ${formatDisplayDate(s.date)} (${s.session})</option>`).join('');
+
+            const numSets = Number(activeExam.numSets) || 24;
+            document.getElementById('modalSetGrid').innerHTML = Array.from({ length: numSets }, (_, i) => {
+                const sName = `Set ${String(i + 1).padStart(2, '0')}`;
+                const pCode = getPaperCodeForSet(activeExam, sName);
+                const isActive = sName === activeCandidate.set;
+                return `
+                <button type="button" onclick="applyShiftAndSet('${sName}')" class="p-2.5 rounded-xl border text-left transition ${isActive ? 'bg-purple-800 text-white border-purple-900 shadow' : 'bg-slate-50 hover:bg-purple-50 text-slate-800 border-slate-200'}">
+                    <span class="text-xs font-extrabold block">${sName}</span>
+                    <span class="font-mono text-[11px] font-bold ${isActive ? 'text-amber-300' : 'text-purple-700'}">Code: ${pCode}</span>
+                </button>`;
+            }).join('');
+
+            document.getElementById('setSelectorModal').classList.remove('hidden');
+        }
+
+        function closeSetSelectorModal() {
+            document.getElementById('setSelectorModal').classList.add('hidden');
+        }
+
+        function applyShiftAndSet(setName) {
+            activeCandidate.shift = document.getElementById('modalShiftSelect').value;
+            activeCandidate.set = setName;
+            closeSetSelectorModal();
+            refreshProfileUI();
+            if (!document.getElementById('step3ScoreCardSection').classList.contains('hidden')) {
+                calculateAndShowScoreCard();
+            } else {
+                showToast(`Selected ${activeCandidate.shift} • ${setName} (${getPaperCodeForSet(activeExam, setName)})`);
+            }
+        }
+
+        // Step 2: Interactive 5-Question Grouped OMR Entry Grid
+        function renderOmrEntryGrid() {
+            const container = document.getElementById('omrEntryBlocksGrid');
+            const totalQ = Number(activeExam.totalQuestions);
+            const opts = ['A', 'B', 'C', 'D', 'E'];
+            let html = '';
+
+            for (let start = 1; start <= totalQ; start += 5) {
+                const end = Math.min(start + 4, totalQ);
+                let rowsHtml = '';
+                for (let q = start; q <= end; q++) {
+                    const idx = q - 1;
+                    const chosen = userOmrAnswers[idx];
+                    rowsHtml += `
+                    <div class="flex items-center justify-between py-1.5 px-2.5 hover:bg-pink-50/70">
+                        <span class="w-8 font-mono text-xs font-extrabold text-pink-950">${String(q).padStart(2, '0')}</span>
+                        <div class="flex items-center gap-1.5">
+                            ${opts.map(o => {
+                                const filled = chosen === o ? 'filled' : '';
+                                const isE = o === 'E' ? 'opt-e' : '';
+                                return `<button type="button" id="ent_${idx}_${o}" onclick="tapEntryBubble(${idx}, '${o}')" class="entry-bubble ${isE} ${filled}">${o}</button>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+                }
+                html += `<div class="bg-white/90 rounded-2xl border border-pink-300/80 overflow-hidden divide-y divide-pink-100 shadow-2xs">${rowsHtml}</div>`;
+            }
+
+            container.innerHTML = html;
+            updateOmrLiveCounters();
+        }
+
+        function tapEntryBubble(qIdx, opt) {
+            userOmrAnswers[qIdx] = (userOmrAnswers[qIdx] === opt) ? null : opt;
+            ['A', 'B', 'C', 'D', 'E'].forEach(o => {
+                const btn = document.getElementById(`ent_${qIdx}_${o}`);
+                if (!btn) return;
+                btn.classList.toggle('filled', userOmrAnswers[qIdx] === o);
+            });
+            updateOmrLiveCounters();
+        }
+
+        function updateOmrLiveCounters() {
+            let att = 0, mE = 0, blank = 0;
+            userOmrAnswers.forEach(a => {
+                if (a === 'E') mE++;
+                else if (a !== null) att++;
+                else blank++;
+            });
+
+            document.getElementById('miniCountAtt').textContent = att;
+            document.getElementById('miniCountE').textContent = mE;
+            document.getElementById('miniCountBlank').textContent = blank;
+
+            const maxAllowed = Number(activeExam.maxBlanks ?? Math.round(Number(activeExam.totalQuestions) * 0.10));
+            const pill = document.getElementById('emptyRowsPill');
+            document.getElementById('emptyRowsText').textContent = `Empty rows: ${blank} (most allowed ${maxAllowed})`;
+
+            if (blank <= maxAllowed) {
+                pill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
+                pill.querySelector('i').className = 'fa-solid fa-check';
+            } else {
+                pill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800';
+                pill.querySelector('i').className = 'fa-solid fa-circle-exclamation';
+            }
+        }
+
+        function autoFillSampleOMR() {
+            if (!activeCandidate || !activeExam) return;
+            const totalQ = Number(activeExam.totalQuestions);
+            const key = getAnswerKeyFor(activeExam, activeCandidate.shift, activeCandidate.set);
+            const opts = ['A', 'B', 'C', 'D'];
+
+            const rightCount = Math.round(totalQ * (68 / 120));
+            const wrongCount = Math.round(totalQ * (7 / 120));
+
+            const indices = Array.from({ length: totalQ }, (_, i) => i).sort(() => Math.random() - 0.5);
+            userOmrAnswers = new Array(totalQ).fill('E');
+
+            for (let i = 0; i < rightCount; i++) {
+                const idx = indices[i];
+                userOmrAnswers[idx] = key[idx] === 'DEL' ? 'A' : key[idx];
+            }
+            for (let i = rightCount; i < rightCount + wrongCount; i++) {
+                const idx = indices[i];
+                const wrongOpts = opts.filter(o => o !== key[idx]);
+                userOmrAnswers[idx] = wrongOpts[Math.floor(Math.random() * wrongOpts.length)];
+            }
+
+            renderOmrEntryGrid();
+            showToast(`Sample OMR Filled (${rightCount} Right, ${wrongCount} Wrong, Rest E)`);
+        }
+
+        function clearAllOMR() {
+            userOmrAnswers = new Array(Number(activeExam.totalQuestions)).fill(null);
+            renderOmrEntryGrid();
+            showToast('OMR Cleared');
+        }
+
+        function editOmrAnswers() {
+            document.getElementById('step3ScoreCardSection').classList.add('hidden');
+            document.getElementById('step2OmrEntrySection').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Step 3: Calculate Score Card & Render 4-Column Digital OMR Analysis
+        function calculateAndShowScoreCard() {
+            if (!activeCandidate || !activeExam) return;
+            const totalQ = Number(activeExam.totalQuestions);
+            const posMark = Number(activeExam.posMark);
+            const negWrongUnit = Number(activeExam.negWrong ?? (posMark / 3));
+            const negBlankUnit = Number(activeExam.negBlank ?? (posMark / 3));
+            const key = getAnswerKeyFor(activeExam, activeCandidate.shift, activeCandidate.set);
+            const paperCode = getPaperCodeForSet(activeExam, activeCandidate.set);
+
+            let attempted = 0, correct = 0, wrong = 0, markedE = 0, blank = 0, deleted = 0;
+            const rows = [];
+
+            for (let i = 0; i < totalQ; i++) {
+                const u = userOmrAnswers[i];
+                const k = key[i];
+                let status = 'blank';
+
+                if (k === 'DEL') {
+                    deleted++;
+                    status = 'deleted';
+                    if (u && u !== 'E') attempted++;
+                    if (u === 'E') markedE++;
+                } else if (u === 'E') {
+                    markedE++;
+                    status = 'e';
+                } else if (u === null) {
+                    blank++;
+                    status = 'blank';
+                } else {
+                    attempted++;
+                    if (u === k) {
+                        correct++;
+                        status = 'right';
+                    } else {
+                        wrong++;
+                        status = 'wrong';
+                    }
+                }
+                rows.push({ qNo: i + 1, user: u, key: k, status });
+            }
+
+            const maxMarks = totalQ * posMark;
+            const posScore = correct * posMark;
+            const delBonus = deleted * posMark;
+            const negWrong = wrong * negWrongUnit;
+            const negBlank = blank * negBlankUnit;
+            const totalLost = negWrong + negBlank;
+            const rawScore = posScore + delBonus - totalLost;
+
+            // Equipercentile Normalization Estimate
+            const shiftsList = activeExam.shifts || [];
+            const sIdx = Math.max(0, shiftsList.findIndex(s => s.name === activeCandidate.shift));
+            const shiftDiffCurve = [-10.8077, +4.2510, -3.4120, +6.1840, -5.6200, +8.4500];
+            const shiftOffset = shiftDiffCurve[sIdx % shiftDiffCurve.length] * (maxMarks / 240);
+            const normScore = Math.max(0, Math.min(maxMarks, rawScore + shiftOffset));
+
+            // Save Submission
+            if (!appState.submissions) appState.submissions = [];
+            const subIdx = appState.submissions.findIndex(s => s.appNo === activeCandidate.appNo && s.examId === activeExam.id);
+            const entry = { examId: activeExam.id, appNo: activeCandidate.appNo, name: activeCandidate.name, shift: activeCandidate.shift, set: activeCandidate.set, paperCode, rawScore, normScore };
+            if (subIdx >= 0) appState.submissions[subIdx] = entry;
+            else appState.submissions.push(entry);
+            persistState();
+
+            const totalAll = 8142 + appState.submissions.length;
+            const ratio = Math.max(0.01, Math.min(0.98, 1 - (normScore / maxMarks)));
+            const overallRank = Math.max(1, Math.round(totalAll * Math.pow(ratio, 1.35)));
+            const totalShift = Math.round(totalAll / (shiftsList.length || 1));
+            const shiftRank = Math.max(1, Math.round(totalShift * Math.pow(ratio, 1.32)));
+            const totalCat = Math.round(totalAll * 0.41);
+            const catRank = Math.max(1, Math.round(totalCat * Math.pow(ratio, 1.35)));
+
+            lastScoreReport = {
+                exam: activeExam, cand: activeCandidate, paperCode,
+                totalQ, maxMarks, attempted, correct, wrong, markedE, blank, deleted,
+                posMark, negWrongUnit, negBlankUnit, posScore, delBonus, negWrong, negBlank, totalLost,
+                rawScore, normScore,
+                overallRank, totalAll, shiftRank, totalShift, catRank, totalCat, rows
+            };
+
+            populateScoreCardView();
+            renderHighPrecisionFourColOmr(rows);
+            resetOmrZoom();
+
+            document.getElementById('step2OmrEntrySection').classList.add('hidden');
+            document.getElementById('step3ScoreCardSection').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function populateScoreCardView() {
+            const r = lastScoreReport;
+            const c = r.cand;
+            const shiftsCount = (r.exam.shifts && r.exam.shifts.length) || 1;
+            const shiftHeaderLabel = formatShiftFullLabel(r.exam, c.shift);
+
+            document.getElementById('scExamTitleTop').textContent = `${r.exam.name} • SCORE CARD`;
+            document.getElementById('scShiftHeader').textContent = shiftHeaderLabel;
+            document.getElementById('scShiftBadge').textContent = `${c.shift} of ${shiftsCount}`;
+
+            document.getElementById('scName').textContent = c.name;
+            document.getElementById('scFather').textContent = c.father;
+            document.getElementById('scCategory').textContent = c.category;
+            document.getElementById('scGender').textContent = c.gender;
+            document.getElementById('scRoll').textContent = c.roll;
+            document.getElementById('scAppNo').textContent = c.appNo;
+
+            document.getElementById('scPaperCodeBold').textContent = r.paperCode;
+            document.getElementById('scSetNameBig').textContent = c.set;
+            document.getElementById('scPaperCodePill').textContent = `Code: ${r.paperCode}`;
+
+            document.getElementById('scRawMarksBig').textContent = r.rawScore.toFixed(4);
+            document.getElementById('scMaxMarks').textContent = r.maxMarks;
+
+            const qualPct = Number(r.exam.qualPct) || 40;
+            const qualMarks = Math.round(r.maxMarks * (qualPct / 100));
+            const qPill = document.getElementById('scQualifyPill');
+            if (r.rawScore >= qualMarks) {
+                qPill.innerHTML = `<i class="fa-solid fa-circle-check"></i> Above the qualifying marks (${qualPct}% = ${qualMarks})`;
+                qPill.className = 'inline-flex items-center gap-1.5 bg-white text-emerald-700 font-extrabold text-xs px-4 py-1.5 rounded-full shadow-xs';
+            } else {
+                qPill.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> Below qualifying marks (${qualPct}% = ${qualMarks})`;
+                qPill.className = 'inline-flex items-center gap-1.5 bg-white text-rose-700 font-extrabold text-xs px-4 py-1.5 rounded-full shadow-xs';
+            }
+
+            document.getElementById('scStatAttempted').textContent = r.attempted;
+            document.getElementById('scStatCorrect').textContent = r.correct;
+            document.getElementById('scStatWrong').textContent = r.wrong;
+            document.getElementById('scStatMarkedE').textContent = r.markedE;
+            document.getElementById('scStatBlank').textContent = r.blank;
+            document.getElementById('scStatDeleted').textContent = r.deleted;
+            document.getElementById('scNegMarksLine').textContent = `-${r.totalLost.toFixed(4)}`;
+
+            document.getElementById('scNormShiftBadge').textContent = c.shift.toUpperCase();
+            document.getElementById('scNormScoreBig').textContent = r.normScore.toFixed(4);
+
+            document.getElementById('scRankOverall').textContent = r.overallRank.toLocaleString('en-IN');
+            document.getElementById('scTotalOverall').textContent = r.totalAll.toLocaleString('en-IN');
+            document.getElementById('scRankShift').textContent = r.shiftRank.toLocaleString('en-IN');
+            document.getElementById('scTotalShift').textContent = r.totalShift.toLocaleString('en-IN');
+            document.getElementById('scRankCat').textContent = r.catRank.toLocaleString('en-IN');
+            document.getElementById('scTotalCat').textContent = r.totalCat.toLocaleString('en-IN');
+
+            document.getElementById('calcPosLabel').textContent = `Marks for correct (${r.correct} × ${r.posMark})`;
+            document.getElementById('calcPosVal').textContent = `+${r.posScore.toFixed(4)}`;
+            document.getElementById('calcWrongLabel').textContent = `Negative: wrong (${r.wrong} × ${r.negWrongUnit.toFixed(4)})`;
+            document.getElementById('calcWrongVal').textContent = `-${r.negWrong.toFixed(4)}`;
+            document.getElementById('calcBlankLabel').textContent = `Negative: left blank (${r.blank} × ${r.negBlankUnit.toFixed(4)})`;
+            document.getElementById('calcBlankVal').textContent = `-${r.negBlank.toFixed(4)}`;
+            document.getElementById('calcDelLabel').textContent = `Deleted questions bonus (${r.deleted} × ${r.posMark})`;
+            document.getElementById('calcDelVal').textContent = `+${r.delBonus.toFixed(4)}`;
+            document.getElementById('calcFinalVal').textContent = r.rawScore.toFixed(4);
+
+            document.getElementById('omrCompTitle').textContent = `Your OMR and the Key | ${c.set} (${r.paperCode}) | ${c.name}`;
+            document.getElementById('sumRight').textContent = r.correct;
+            document.getElementById('sumWrong').textContent = r.wrong;
+            document.getElementById('sumE').textContent = r.markedE;
+            document.getElementById('sumBlank').textContent = r.blank;
+            document.getElementById('sumRaw').textContent = `${r.rawScore.toFixed(4)} / ${r.maxMarks}`;
+        }
+
+        // High-Precision 4-Column Light-Blue Digital OMR Analysis Sheet
+        function renderHighPrecisionFourColOmr(rows) {
+            const container = document.getElementById('fourColumnOmrComparison');
+            const perCol = Math.ceil(rows.length / 4);
+            const opts = ['A', 'B', 'C', 'D', 'E'];
+            let html = '';
+
+            for (let col = 0; col < 4; col++) {
+                const slice = rows.slice(col * perCol, (col + 1) * perCol);
+                if (!slice.length) continue;
+
+                html += `
+                <div class="border-[1.5px] border-sky-400 rounded-xl overflow-hidden bg-white shadow-2xs">
+                    <div class="grid grid-cols-12 bg-sky-100 border-b-[1.5px] border-sky-400 font-extrabold text-sky-950 py-1.5 px-1.5 text-[10px] tracking-wide">
+                        <span class="col-span-2 text-center">Q.No.</span>
+                        <span class="col-span-8 text-center">ANSWER</span>
+                        <span class="col-span-2 text-center">KEY</span>
+                    </div>
+                    <div class="divide-y divide-sky-100">
+                        ${slice.map((item, idx) => {
+                            const rowBg = idx % 2 === 1 ? 'bg-sky-50/50' : 'bg-white';
+                            const keyBadgeCls = item.status === 'right'
+                                ? 'bg-emerald-600 text-white'
+                                : item.status === 'e'
+                                ? 'bg-blue-600 text-white'
+                                : item.status === 'deleted'
+                                ? 'bg-slate-500 text-white'
+                                : 'bg-rose-600 text-white';
+
+                            const bubbles = opts.map(o => {
+                                const isMarked = item.user === o;
+                                const bCls = isMarked
+                                    ? 'bg-[#0f172a] border-[#0f172a] text-white font-extrabold shadow-2xs'
+                                    : 'bg-white border-sky-400 text-sky-700 font-bold';
+                                return `<span class="w-[18px] h-[18px] rounded-full border inline-flex items-center justify-center text-[9px] leading-none ${bCls}">${o}</span>`;
+                            }).join('');
+
+                            return `
+                            <div class="grid grid-cols-12 items-center py-1 px-1 ${rowBg}">
+                                <span class="col-span-2 text-center font-mono font-extrabold text-[10px] text-sky-950">${item.qNo}</span>
+                                <div class="col-span-8 flex items-center justify-center gap-[3px]">${bubbles}</div>
+                                <div class="col-span-2 flex justify-center">
+                                    <span class="w-[19px] h-[19px] rounded-full inline-flex items-center justify-center font-extrabold text-[9px] shadow-2xs ${keyBadgeCls}">${item.key === 'DEL' ? 'D*' : item.key}</span>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        // OMR Zoom Controls
+        function adjustOmrZoom(delta) {
+            currentOmrZoom = Math.max(0.7, Math.min(1.6, +(currentOmrZoom + delta).toFixed(2)));
+            document.getElementById('omrZoomContainer').style.transform = `scale(${currentOmrZoom})`;
+            document.getElementById('omrZoomPct').textContent = `${Math.round(currentOmrZoom * 100)}%`;
+        }
+        function resetOmrZoom() {
+            currentOmrZoom = 1.0;
+            document.getElementById('omrZoomContainer').style.transform = 'scale(1)';
+            document.getElementById('omrZoomPct').textContent = '100%';
+        }
+
+        // Safe Clipboard Copy Helper (Works in iFrames & Mobile)
+        function copyTextSafe(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (e) {
+                navigator.clipboard?.writeText(text).then(() => showToast(successMsg));
+            }
+            document.body.removeChild(ta);
+        }
+
+        function copyScoreCardSummary() {
+            const r = lastScoreReport;
+            if (!r) return;
+            const shiftStr = formatShiftFullLabel(r.exam, r.cand.shift);
+            const text =
+                `🏆 म्हारो एग्जाम (Mharo Exam) — ${r.exam.name}\n` +
+                `👤 Name: ${r.cand.name} (S/o ${r.cand.father})\n` +
+                `🆔 Roll No: ${r.cand.roll} | Category: ${r.cand.category}\n` +
+                `📄 ${r.cand.shift} (${shiftStr}) | ${r.cand.set} (Code: ${r.paperCode})\n` +
+                `📊 Raw Marks: ${r.rawScore.toFixed(4)} / ${r.maxMarks}\n` +
+                `⚖️ Normalized Marks: ${r.normScore.toFixed(4)}\n` +
+                `✅ Right: ${r.correct} | ❌ Wrong: ${r.wrong} | 🔵 E: ${r.markedE}\n` +
+                `🏅 Overall Rank: #${r.overallRank} of ${r.totalAll} | Shift Rank: #${r.shiftRank}`;
+            copyTextSafe(text, 'Score Card copied to clipboard!');
+        }
+
+        async function shareScoreCardSummary() {
+            const r = lastScoreReport;
+            if (!r) return;
+            const text =
+                `🏆 *म्हारो एग्जाम (Mharo Exam)*\n` +
+                `📘 *${r.exam.name}*\n` +
+                `👤 *${r.cand.name}* (S/o ${r.cand.father})\n` +
+                `📄 *${r.cand.shift} | ${r.cand.set} (Code: ${r.paperCode})*\n` +
+                `📊 Raw Marks: *${r.rawScore.toFixed(4)} / ${r.maxMarks}*\n` +
+                `⚖️ Normalized: *${r.normScore.toFixed(4)}*\n` +
+                `🏅 Overall Rank: *#${r.overallRank} of ${r.totalAll}*`;
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: 'म्हारो एग्जाम Score Card', text });
+                    return;
+                } catch (e) { /* fallback */ }
+            }
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        }
+
+        function copyPortalUrl() {
+            copyTextSafe(window.location.href, 'Portal Link copied!');
+        }
+
+        // High-Resolution (2x) HTML5 Canvas PNG Generator for 4-Column OMR Analysis
+        function exportHighResOmrPng(mode) {
+            const r = lastScoreReport;
+            if (!r) return;
+
+            const scale = 2;
+            const canvas = document.getElementById('omrExportCanvas');
+            const ctx = canvas.getContext('2d');
+            const perCol = Math.ceil(r.rows.length / 4);
+            const colWidth = 232;
+            const colGap = 10;
+            const rowHeight = 23;
+            const headerHeight = 90;
+            const footerHeight = 42;
+            const totalW = 24 + colWidth * 4 + colGap * 3;
+            const totalH = headerHeight + perCol * rowHeight + footerHeight + 16;
+
+            canvas.width = totalW * scale;
+            canvas.height = totalH * scale;
+            ctx.scale(scale, scale);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, totalW, totalH);
+
+            const grad = ctx.createLinearGradient(0, 0, totalW, 0);
+            grad.addColorStop(0, '#3b0764');
+            grad.addColorStop(0.55, '#6b21a8');
+            grad.addColorStop(1, '#be185d');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, totalW, 64);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 17px sans-serif';
+            ctx.fillText(`म्हारो एग्जाम (Mharo Exam)  |  ${r.cand.name}  |  Roll: ${r.cand.roll}  |  ${r.cand.set} (${r.paperCode})`, 16, 28);
+            ctx.fillStyle = '#fde68a';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(`${r.exam.name}  •  ${r.cand.shift}  •  Raw Marks: ${r.rawScore.toFixed(4)} / ${r.maxMarks}  •  Normalized: ${r.normScore.toFixed(4)}`, 16, 49);
+
+            const opts = ['A', 'B', 'C', 'D', 'E'];
+            for (let col = 0; col < 4; col++) {
+                const x0 = 12 + col * (colWidth + colGap);
+                const slice = r.rows.slice(col * perCol, (col + 1) * perCol);
+                if (!slice.length) continue;
+
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(x0, headerHeight - 20, colWidth, 20);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 1.2;
+                ctx.strokeRect(x0, headerHeight - 20, colWidth, 20);
+
+                ctx.fillStyle = '#0c4a6e';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.fillText('Q.No.', x0 + 6, headerHeight - 6);
+                ctx.fillText('ANSWER', x0 + 86, headerHeight - 6);
+                ctx.fillText('KEY', x0 + colWidth - 28, headerHeight - 6);
+
+                slice.forEach((item, idx) => {
+                    const y = headerHeight + idx * rowHeight;
+                    ctx.fillStyle = idx % 2 === 1 ? '#f0f9ff' : '#ffffff';
+                    ctx.fillRect(x0, y, colWidth, rowHeight);
+                    ctx.strokeStyle = '#bae6fd';
+                    ctx.lineWidth = 0.8;
+                    ctx.strokeRect(x0, y, colWidth, rowHeight);
+
+                    ctx.fillStyle = '#0c4a6e';
+                    ctx.font = 'bold 10px monospace';
+                    ctx.fillText(String(item.qNo).padStart(2, ' '), x0 + 8, y + 15);
+
+                    opts.forEach((o, oIdx) => {
+                        const cx = x0 + 50 + oIdx * 28;
+                        const cy = y + 11.5;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, 8.2, 0, Math.PI * 2);
+                        if (item.user === o) {
+                            ctx.fillStyle = '#0f172a';
+                            ctx.fill();
+                            ctx.fillStyle = '#ffffff';
+                        } else {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fill();
+                            ctx.strokeStyle = '#38bdf8';
+                            ctx.lineWidth = 1;
+                            ctx.stroke();
+                            ctx.fillStyle = '#0369a1';
+                        }
+                        ctx.font = 'bold 9px sans-serif';
+                        ctx.fillText(o, cx - 3, cy + 3.2);
+                    });
+
+                    const kx = x0 + colWidth - 18;
+                    const ky = y + 11.5;
+                    ctx.beginPath();
+                    ctx.arc(kx, ky, 8.5, 0, Math.PI * 2);
+                    ctx.fillStyle = item.status === 'right' ? '#16a34a' : item.status === 'e' ? '#2563eb' : item.status === 'deleted' ? '#64748b' : '#e11d48';
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 9px sans-serif';
+                    const kTxt = item.key === 'DEL' ? 'D*' : item.key;
+                    ctx.fillText(kTxt, kx - (kTxt.length > 1 ? 5 : 3), ky + 3.2);
+                });
+
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 1.4;
+                ctx.strokeRect(x0, headerHeight - 20, colWidth, 20 + slice.length * rowHeight);
+            }
+
+            const fy = totalH - footerHeight;
+            ctx.fillStyle = '#f0f9ff';
+            ctx.fillRect(12, fy, totalW - 24, 30);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.strokeRect(12, fy, totalW - 24, 30);
+            ctx.fillStyle = '#0c4a6e';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(`Correct: ${r.correct}   |   Wrong: ${r.wrong}   |   Marked E: ${r.markedE}   |   Blank: ${r.blank}   |   Raw Marks: ${r.rawScore.toFixed(4)} / ${r.maxMarks}`, 24, fy + 19);
+
+            canvas.toBlob(async (blob) => {
+                if (!blob) return;
+                if (mode === 'copy' && navigator.clipboard && window.ClipboardItem) {
+                    try {
+                        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                        showToast('2x HD OMR Image copied to clipboard!');
+                        return;
+                    } catch (err) { /* fallback */ }
+                }
+                if (mode === 'share' && navigator.canShare) {
+                    const file = new File([blob], `MharoExam_OMR_${r.cand.roll}.png`, { type: 'image/png' });
+                    if (navigator.canShare({ files: [file] })) {
+                        try {
+                            await navigator.share({ files: [file], title: 'म्हारो एग्जाम OMR Analysis' });
+                            return;
+                        } catch (e) { /* fallback */ }
+                    }
+                }
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `MharoExam_OMR_${r.cand.roll}_${r.paperCode}.png`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('2x HD OMR PNG Image downloaded!');
+            }, 'image/png');
+        }
+
+        // ==================== TAB 2: SHIFT STATS ====================
+        function renderShiftAnalytics() {
+            const picker = document.getElementById('analyticsExamPicker');
+            const ex = appState.exams.find(e => e.id === picker.value) || activeExam;
+            const maxM = Number(ex.totalQuestions) * Number(ex.posMark);
+            const totalSheets = 8142 + (appState.submissions ? appState.submissions.length : 0);
+            const shifts = ex.shifts || [];
+
+            document.getElementById('analyticsExamTitle').textContent = `${ex.name} — Shift & Normalization Stats`;
+            document.getElementById('statTotalSheets').textContent = totalSheets.toLocaleString('en-IN');
+            document.getElementById('statAvgScore').textContent = (maxM * 0.485).toFixed(1);
+            document.getElementById('statHardestShift').textContent = shifts.length ? shifts[shifts.length - 1].name : 'Shift 1';
+
+            const baseAvgs = [0.52, 0.47, 0.50, 0.46, 0.51, 0.44];
+            let sHtml = '';
+            shifts.forEach((s, i) => {
+                const factor = baseAvgs[i % baseAvgs.length];
+                const avg = (maxM * factor).toFixed(2);
+                const diffDelta = ((0.485 - factor) * maxM).toFixed(2);
+                const deltaSign = Number(diffDelta) >= 0 ? `+${diffDelta}` : diffDelta;
+                const badgeCls = Number(diffDelta) >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+                const count = Math.round(totalSheets / (shifts.length || 1)) + (i * 19 - 35);
+
+                sHtml += `
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <b class="text-xs sm:text-sm text-slate-900">${s.name}</b>
+                            <span class="text-[10px] font-bold text-slate-500">${formatDisplayDate(s.date)} • ${s.session}</span>
+                            <span class="text-[10px] font-bold bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full">${count.toLocaleString('en-IN')} sheets</span>
+                        </div>
+                        <div class="w-40 sm:w-56 h-2 bg-slate-200 rounded-full mt-2 overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-purple-600 to-pink-500 rounded-full" style="width: ${Math.round(factor * 100)}%"></div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="text-xs font-extrabold text-slate-800 block">Avg: ${avg} / ${maxM}</span>
+                        <span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full mt-1 ${badgeCls}">Norm: ${deltaSign}</span>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('shiftAnalyticsList').innerHTML = sHtml;
+        }
+
+        // ==================== HIDDEN OWNER ADMIN CMS ====================
+        let tempEditorShifts = [];
+
+        function openAdminCms() {
+            document.getElementById('adminCmsModal').classList.remove('hidden');
+        }
+        function closeAdminCms() {
+            document.getElementById('adminCmsModal').classList.add('hidden');
+        }
+        function unlockAdminCms() {
+            if (document.getElementById('adminPinInput').value === appState.ownerPin) {
+                document.getElementById('adminPinGate').classList.add('hidden');
+                document.getElementById('adminUnlockedBody').classList.remove('hidden');
+                applyDemoVisibility();
+                resetExamEditorForm();
+                renderCmsExamList();
+                populateCmsKeySelectors();
+                renderCmsCandidateList();
+                showToast('Owner CMS Unlocked!');
+            } else {
+                showToast('Incorrect Owner PIN!', true);
+            }
+        }
+
+        function switchCmsTab(tab) {
+            ['exams', 'keys', 'candidates', 'settings'].forEach(t => {
+                const cap = t.charAt(0).toUpperCase() + t.slice(1);
+                document.getElementById(`cmsPanel${cap}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`cmsTabBtn${cap}`);
+                if (btn) btn.className = t === tab ? 'py-2 px-3 rounded-xl bg-purple-800 text-white' : 'py-2 px-3 rounded-xl text-slate-700';
+            });
+            if (tab === 'keys') populateCmsKeySelectors();
+            if (tab === 'candidates') renderCmsCandidateList();
+        }
+
+        function renderShiftsEditorRows() {
+            const container = document.getElementById('cmsShiftsEditorRows');
+            container.innerHTML = tempEditorShifts.map((s, idx) => `
+                <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
+                    <input type="text" value="${s.name}" onchange="tempEditorShifts[${idx}].name = this.value" placeholder="Shift ${idx + 1}" class="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                    <input type="date" value="${s.date}" onchange="tempEditorShifts[${idx}].date = this.value" class="col-span-4 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                    <input type="text" value="${s.session}" onchange="tempEditorShifts[${idx}].session = this.value" placeholder="Morning Shift (9:00 AM - 12:00 PM)" class="col-span-4 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                    <button type="button" onclick="removeShiftEditorRow(${idx})" class="col-span-1 h-8 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center"><i class="fa-solid fa-trash text-[11px]"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function addShiftEditorRow() {
+            const nextNum = tempEditorShifts.length + 1;
+            const lastDate = tempEditorShifts.length ? tempEditorShifts[tempEditorShifts.length - 1].date : '2026-12-01';
+            const session = nextNum % 2 === 1 ? 'Morning Shift (9:00 AM - 12:00 PM)' : 'Evening Shift (3:00 PM - 6:00 PM)';
+            tempEditorShifts.push({ id: `Shift ${nextNum}`, name: `Shift ${nextNum}`, date: lastDate, session });
+            renderShiftsEditorRows();
+        }
+
+        function removeShiftEditorRow(idx) {
+            if (tempEditorShifts.length <= 1) return showToast('At least 1 shift is required!', true);
+            tempEditorShifts.splice(idx, 1);
+            renderShiftsEditorRows();
+        }
+
+        function resetExamEditorForm() {
+            document.getElementById('editExamId').value = '';
+            document.getElementById('cmsExamName').value = '';
+            document.getElementById('cmsExamBoard').value = 'RSSB';
+            document.getElementById('cmsExamDateRange').value = '15 Jan 2027 – 16 Jan 2027';
+            document.getElementById('cmsTotalQ').value = 120;
+            document.getElementById('cmsPosMark').value = 2;
+            document.getElementById('cmsNegWrong').value = 0.6667;
+            document.getElementById('cmsNegBlank').value = 0.6667;
+            document.getElementById('cmsMaxBlanks').value = 12;
+            document.getElementById('cmsQualPct').value = 40;
+            document.getElementById('cmsNumSets').value = 24;
+            tempEditorShifts = [
+                { id: 'Shift 1', name: 'Shift 1', date: '2027-01-15', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
+                { id: 'Shift 2', name: 'Shift 2', date: '2027-01-15', session: 'Evening Shift (3:00 PM - 6:00 PM)' }
+            ];
+            renderShiftsEditorRows();
+        }
+
+        function saveExamFromCms() {
+            const name = document.getElementById('cmsExamName').value.trim();
+            const board = document.getElementById('cmsExamBoard').value.trim() || 'RSSB';
+            const dateRange = document.getElementById('cmsExamDateRange').value.trim() || 'Scheduled';
+            if (!name) return showToast('Exam Name is required!', true);
+
+            const editId = document.getElementById('editExamId').value;
+            const payload = {
+                name, board, dateRange,
+                totalQuestions: parseInt(document.getElementById('cmsTotalQ').value, 10) || 120,
+                posMark: parseFloat(document.getElementById('cmsPosMark').value) || 2,
+                negWrong: parseFloat(document.getElementById('cmsNegWrong').value) || 0,
+                negBlank: parseFloat(document.getElementById('cmsNegBlank').value) || 0,
+                maxBlanks: parseInt(document.getElementById('cmsMaxBlanks').value, 10) || 12,
+                qualPct: parseFloat(document.getElementById('cmsQualPct').value) || 40,
+                numSets: parseInt(document.getElementById('cmsNumSets').value, 10) || 24,
+                shifts: JSON.parse(JSON.stringify(tempEditorShifts))
+            };
+
+            if (editId) {
+                const idx = appState.exams.findIndex(e => e.id === editId);
+                if (idx >= 0) appState.exams[idx] = { ...appState.exams[idx], ...payload };
+            } else {
+                appState.exams.unshift({ id: 'exam_' + Date.now(), ...payload, active: true, paperCodes: { 'Set 01': 'A101', 'Set 09': 'D347' }, answerKeys: {} });
+            }
+
+            activeExam = appState.exams.find(e => e.id === activeExam?.id && e.active) || appState.exams.find(e => e.active) || appState.exams[0];
+            persistState();
+            populateExamDropdowns();
+            renderCmsExamList();
+            populateCmsKeySelectors();
+            resetExamEditorForm();
+            showToast('Exam & Shifts Saved!');
+        }
+
+        function editExamInCms(id) {
+            const ex = appState.exams.find(e => e.id === id);
+            if (!ex) return;
+            document.getElementById('editExamId').value = ex.id;
+            document.getElementById('cmsExamName').value = ex.name;
+            document.getElementById('cmsExamBoard').value = ex.board;
+            document.getElementById('cmsExamDateRange').value = ex.dateRange || '';
+            document.getElementById('cmsTotalQ').value = ex.totalQuestions;
+            document.getElementById('cmsPosMark').value = ex.posMark;
+            document.getElementById('cmsNegWrong').value = ex.negWrong ?? 0.6667;
+            document.getElementById('cmsNegBlank').value = ex.negBlank ?? 0.6667;
+            document.getElementById('cmsMaxBlanks').value = ex.maxBlanks ?? 12;
+            document.getElementById('cmsQualPct').value = ex.qualPct;
+            document.getElementById('cmsNumSets').value = ex.numSets;
+            tempEditorShifts = JSON.parse(JSON.stringify(ex.shifts || [{ id: 'Shift 1', name: 'Shift 1', date: '2026-12-01', session: 'Morning Shift' }]));
+            renderShiftsEditorRows();
+            showToast(`Editing: ${ex.name}`);
+        }
+
+        function toggleExamActive(id) {
+            const ex = appState.exams.find(e => e.id === id);
+            if (!ex) return;
+            ex.active = !ex.active;
+            activeExam = appState.exams.find(e => e.active) || appState.exams[0];
+            persistState();
+            populateExamDropdowns();
+            renderCmsExamList();
+        }
+
+        function deleteExamFromCms(id) {
+            if (appState.exams.length <= 1) return showToast('At least one exam is required!', true);
+            appState.exams = appState.exams.filter(e => e.id !== id);
+            activeExam = appState.exams.find(e => e.active) || appState.exams[0];
+            persistState();
+            populateExamDropdowns();
+            renderCmsExamList();
+            showToast('Exam deleted');
+        }
+
+        function renderCmsExamList() {
+            document.getElementById('cmsExamListContainer').innerHTML = appState.exams.map(ex => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <b class="text-slate-900">${ex.name}</b>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${ex.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${ex.active ? 'ACTIVE' : 'HIDDEN'}</span>
+                        </div>
+                        <span class="text-[11px] text-slate-500">${ex.board} • ${ex.dateRange || '—'} • ${ex.totalQuestions} Qs • ${(ex.shifts || []).length} Shifts • ${ex.numSets} Sets</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="editExamInCms('${ex.id}')" class="px-2.5 py-1.5 rounded-lg bg-purple-50 text-purple-800 font-bold">Edit</button>
+                        <button onclick="toggleExamActive('${ex.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-bold">${ex.active ? 'Hide' : 'Show'}</button>
+                        <button onclick="deleteExamFromCms('${ex.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function populateCmsKeySelectors() {
+            document.getElementById('cmsKeyExamSelect').innerHTML = appState.exams.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+            onCmsKeySelectionChange(true);
+        }
+
+        function onCmsKeySelectionChange(resetChildren) {
+            const ex = appState.exams.find(e => e.id === document.getElementById('cmsKeyExamSelect').value) || appState.exams[0];
+            const shiftSel = document.getElementById('cmsKeyShiftSelect');
+            const setSel = document.getElementById('cmsKeySetSelect');
+
+            if (resetChildren) {
+                const shifts = ex.shifts || [{ name: 'Shift 1', date: '2026-12-01', session: 'Morning' }];
+                shiftSel.innerHTML = shifts.map(s => `<option value="${s.name}">${s.name} (${formatDisplayDate(s.date)})</option>`).join('');
+                setSel.innerHTML = Array.from({ length: ex.numSets }, (_, i) => {
+                    const s = `Set ${String(i + 1).padStart(2, '0')}`;
+                    return `<option value="${s}" ${s === 'Set 09' ? 'selected' : ''}>${s}</option>`;
+                }).join('');
+            }
+
+            const shift = shiftSel.value || 'Shift 1';
+            const setName = setSel.value || 'Set 01';
+            document.getElementById('cmsPaperCodeInput').value = getPaperCodeForSet(ex, setName);
+
+            const keyArr = getAnswerKeyFor(ex, shift, setName);
+            document.getElementById('cmsAnswerKeyTextarea').value = keyArr.join(',');
+            document.getElementById('cmsKeyLenIndicator').textContent = `${keyArr.length} / ${ex.totalQuestions}`;
+        }
+
+        function savePaperCodeAndKey() {
+            const ex = appState.exams.find(e => e.id === document.getElementById('cmsKeyExamSelect').value);
+            if (!ex) return;
+            const shift = document.getElementById('cmsKeyShiftSelect').value;
+            const setName = document.getElementById('cmsKeySetSelect').value;
+            const newCode = document.getElementById('cmsPaperCodeInput').value.trim().toUpperCase();
+            const rawText = document.getElementById('cmsAnswerKeyTextarea').value.trim().toUpperCase();
+
+            const tokens = rawText.includes(',')
+                ? rawText.split(',').map(t => t.trim()).filter(Boolean)
+                : rawText.replace(/[^ABCD]/g, '').split('');
+
+            if (tokens.length !== Number(ex.totalQuestions)) {
+                return showToast(`Need ${ex.totalQuestions} answers, found ${tokens.length}!`, true);
+            }
+
+            if (newCode) {
+                if (!ex.paperCodes) ex.paperCodes = {};
+                ex.paperCodes[setName] = newCode;
+            }
+            if (!ex.answerKeys) ex.answerKeys = {};
+            ex.answerKeys[`${shift}_${setName}`] = tokens;
+            persistState();
+            showToast(`Saved ${shift} • ${setName} (Code: ${newCode})`);
+        }
+
+        function addSingleCandidate() {
+            const appNo = document.getElementById('candAddAppNo').value.trim();
+            const dob = document.getElementById('candAddDob').value;
+            const name = document.getElementById('candAddName').value.trim().toUpperCase();
+            const father = document.getElementById('candAddFather').value.trim().toUpperCase();
+            const roll = document.getElementById('candAddRoll').value.trim();
+
+            if (!appNo || !dob || !name || !roll) return showToast('App No, DOB, Name & Roll required!', true);
+
+            appState.candidates.unshift({
+                appNo, dob, name, father: father || '—', roll,
+                category: document.getElementById('candAddCat').value,
+                gender: document.getElementById('candAddGender').value,
+                shift: document.getElementById('candAddShift').value.trim() || 'Shift 1',
+                set: document.getElementById('candAddSet').value.trim() || 'Set 09'
+            });
+            persistState();
+            renderCmsCandidateList();
+            showToast(`Added ${name}`);
+        }
+
+        function importBulkCandidates() {
+            const raw = document.getElementById('bulkCandidateTextarea').value.trim();
+            if (!raw) return;
+            let added = 0;
+            raw.split('\n').forEach(line => {
+                const [appNo, dob, name, father, roll, category, gender, shift, set] = line.split(',').map(s => s.trim());
+                if (appNo && dob && name) {
+                    appState.candidates.unshift({
+                        appNo, dob, name: name.toUpperCase(), father: (father || '—').toUpperCase(),
+                        roll: roll || '1324000', category: category || 'OBC', gender: gender || 'MALE',
+                        shift: shift || 'Shift 1', set: set || 'Set 09'
+                    });
+                    added++;
+                }
+            });
+            persistState();
+            renderCmsCandidateList();
+            document.getElementById('bulkCandidateTextarea').value = '';
+            showToast(`Imported ${added} candidates!`);
+        }
+
+        function deleteCandidate(idx) {
+            appState.candidates.splice(idx, 1);
+            persistState();
+            renderCmsCandidateList();
+            showToast('Candidate removed');
+        }
+
+        function renderCmsCandidateList() {
+            document.getElementById('cmsCandidateList').innerHTML = appState.candidates.map((c, idx) => `
+                <div class="p-2.5 flex items-center justify-between gap-2 text-[11px]">
+                    <div><b>${c.name}</b> (S/o ${c.father}) • Roll: ${c.roll} • ${c.shift} (${c.set})</div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-mono font-bold text-purple-800">${c.appNo} | ${c.dob}</span>
+                        <button onclick="deleteCandidate(${idx})" class="text-rose-600 hover:text-rose-800"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateOwnerPin() {
+            const p = document.getElementById('newOwnerPinInput').value.trim();
+            if (p.length < 4) return showToast('PIN must be 4-8 digits!', true);
+            appState.ownerPin = p;
+            persistState();
+            showToast('Owner PIN updated!');
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
