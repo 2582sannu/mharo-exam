@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mharo Exam — Paginated Read-Only Backup</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    .card { max-width: 540px; margin: 16px auto; background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 20px; }
+    h1 { font-size: 20px; margin: 0 0 6px; color: #fbbf24; }
+    .sub { font-size: 13px; color: #cbd5e1; margin: 0 0 16px; line-height: 1.5; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; }
+    button { width: 100%; padding: 13px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px; font-size: 13px; margin-top: 12px; white-space: pre-wrap; line-height: 1.55; word-break: break-word; }
+    .err { border-color: #ef4444; color: #fca5a5; }
+    .ok { border-color: #22c55e; color: #86efac; }
+    .warn { border-color: #f59e0b; color: #fde68a; }
+    .dl-link { display: block; text-align: center; margin-top: 12px; padding: 12px; background: #0284c7; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Mharo Exam — Read-Only Paginated Backup</h1>
+    <p class="sub">चारों पुराने Collections (exams, mharo_config, omr_submissions, submissions) और उनकी सभी Nested Subcollections का Page-by-Page सुरक्षित बैकअप।</p>
+
+    <div id="loginSection">
+      <input type="email" id="email" placeholder="Owner Email दर्ज करें" autocomplete="username" />
+      <input type="password" id="password" placeholder="Owner Password दर्ज करें" autocomplete="current-password" />
+      <button class="btn-primary" id="loginBtn">Owner Login करें</button>
+    </div>
+
+    <div id="backupSection" class="hidden">
+      <div id="userBox" class="box ok"></div>
+      <br />
+      <label for="pageSizeSelect">प्रति API Request Documents की संख्या (Page Size):</label>
+      <select id="pageSizeSelect">
+        <option value="100" selected>100 Documents / Page (अनुशंसित)</option>
+        <option value="50">50 Documents / Page (बड़े Documents के लिए)</option>
+        <option value="250">250 Documents / Page (अधिकतम)</option>
+      </select>
+      <button class="btn-success" id="startBackupBtn">Full Recursive JSON Backup डाउनलोड करें</button>
+      <button class="btn-danger" id="logoutBtn">Logout</button>
+    </div>
+
+    <div id="statusBox" class="box hidden"></div>
+    <div id="downloadLinkContainer"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "const firebaseConfig = {
+    apiKey: "AIzaSyBW539kTd2_qYdD3xEVTmzCMYwhXI0mC7g",
+    authDomain: "mharo-exam.firebaseapp.com",
+    projectId: "mharo-exam",
+    storageBucket: "mharo-exam.firebasestorage.app",
+    messagingSenderId: "366625202879",
+    appId: "1:366625202879:web:e1be8feb6dd2b33e331c0a"
+};",
+      authDomain: "mharo-exam.firebaseapp.com",
+      projectId: "mharo-exam"
+    };
+
+    const ROOT_COLLECTIONS = ['exams', 'mharo_config', 'omr_submissions', 'submissions'];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    const loginSection = document.getElementById('loginSection');
+    const backupSection = document.getElementById('backupSection');
+    const userBox = document.getElementById('userBox');
+    const statusBox = document.getElementById('statusBox');
+    const downloadLinkContainer = document.getElementById('downloadLinkContainer');
+    const startBackupBtn = document.getElementById('startBackupBtn');
+    const pageSizeSelect = document.getElementById('pageSizeSelect');
+
+    function showStatus(text, type = 'warn') {
+      statusBox.textContent = text;
+      statusBox.className = 'box ' + type;
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loginSection.classList.add('hidden');
+        backupSection.classList.remove('hidden');
+        userBox.textContent = `Logged in: ${user.email}\nUID: ${user.uid}`;
+      } else {
+        loginSection.classList.remove('hidden');
+        backupSection.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('loginBtn').onclick = async () => {
+      const email = document.getElementById('email').value.trim();
+      const pass = document.getElementById('password').value;
+      if (!email || !pass) return showStatus('कृपया Email और Password दोनों दर्ज करें।', 'err');
+      try {
+        showStatus('लॉगिन सत्यापित किया जा रहा है...', 'warn');
+        await signInWithEmailAndPassword(auth, email, pass);
+        statusBox.classList.add('hidden');
+      } catch (e) {
+        showStatus('Login विफल: ' + e.message, 'err');
+      }
+    };
+
+    document.getElementById('logoutBtn').onclick = () => signOut(auth);
+
+    async function fetchBackupPage(user, params) {
+      const token = await user.getIdToken(false);
+      const url = `/api/backup?${params.toString()}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json'
+        }
+      });
+
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body || body.ok !== true || !Array.isArray(body.documents)) {
+        const msg = (body && body.error) ? body.error : `HTTP ${res.status} त्रुटि (${params.get('path')})`;
+        throw new Error(msg);
+      }
+      return body;
+    }
+
+    startBackupBtn.onclick = async () => {
+      const user = auth.currentUser;
+      if (!user) return showStatus('कृपया पहले Owner Account से लॉगिन करें।', 'err');
+
+      startBackupBtn.disabled = true;
+      const pageSize = pageSizeSelect.value;
+
+      const rootCollectionsOutput = {
+        exams: [],
+        mharo_config: [],
+        omr_submissions: [],
+        submissions: []
+      };
+
+      const perRootStats = {
+        exams: { rootDocs: 0, subDocs: 0, pagesFetched: 0 },
+        mharo_config: { rootDocs: 0, subDocs: 0, pagesFetched: 0 },
+        omr_submissions: { rootDocs: 0, subDocs: 0, pagesFetched: 0 },
+        submissions: { rootDocs: 0, subDocs: 0, pagesFetched: 0 }
+      };
+
+      const sessionId = crypto.randomUUID();
+      const verifiedRootCollections = new Set();
+      const seenDocPaths = new Set();
+
+      const queue = ROOT_COLLECTIONS.map((colName) => ({
+        path: colName,
+        rootName: colName,
+        targetArray: rootCollectionsOutput[colName],
+        isRoot: true
+      }));
+
+      let totalPagesFetched = 0;
+      const readTimestamps = [];
+
+      try {
+        while (queue.length > 0) {
+          const currentTask = queue.shift();
+          let cursor = null;
+          let pageNum = 0;
+
+          do {
+            pageNum += 1;
+            totalPagesFetched += 1;
+            perRootStats[currentTask.rootName].pagesFetched += 1;
+
+            showStatus(
+              `बैकअप प्रगति...\n` +
+              `वर्तमान Path: ${currentTask.path} (Page ${pageNum})\n` +
+              `शेष Queue Paths: ${queue.length}\n` +
+              `कुल पढ़े गए Pages: ${totalPagesFetched}`,
+              'warn'
+            );
+
+            const params = new URLSearchParams({
+              path: currentTask.path,
+              limit: pageSize,
+              sessionId
+            });
+            if (cursor) params.set('cursor', cursor);
+
+            const pageData = await fetchBackupPage(user, params);
+            if (pageData.path !== currentTask.path) {
+              throw new Error(`Path Mismatch: अपेक्षित '${currentTask.path}', प्राप्त '${pageData.path}'।`);
+            }
+            if (pageData.readTime) readTimestamps.push(pageData.readTime);
+
+            for (const docItem of pageData.documents) {
+              if (seenDocPaths.has(docItem._path)) {
+                throw new Error(`Duplicate Document मिला (${docItem._path}): डेटाबेस में समवर्ती बदलाव के कारण असंगति संभव है।`);
+              }
+              seenDocPaths.add(docItem._path);
+
+              const formattedDoc = {
+                _id: docItem._id,
+                _path: docItem._path,
+                data: docItem.data,
+                subcollections: {}
+              };
+
+              currentTask.targetArray.push(formattedDoc);
+
+              if (currentTask.isRoot) {
+                perRootStats[currentTask.rootName].rootDocs += 1;
+              } else {
+                perRootStats[currentTask.rootName].subDocs += 1;
+              }
+
+              if (Array.isArray(docItem.subcollectionNames)) {
+                for (const subColName of docItem.subcollectionNames) {
+                  formattedDoc.subcollections[subColName] = [];
+                  queue.push({
+                    path: `${docItem._path}/${subColName}`,
+                    rootName: currentTask.rootName,
+                    targetArray: formattedDoc.subcollections[subColName],
+                    isRoot: false
+                  });
+                }
+              }
+            }
+
+            cursor = pageData.hasMore ? pageData.nextCursor : null;
+          } while (cursor);
+
+          if (currentTask.isRoot) {
+            verifiedRootCollections.add(currentTask.rootName);
+          }
+        }
+
+        if (verifiedRootCollections.size !== ROOT_COLLECTIONS.length || queue.length !== 0) {
+          throw new Error('पूर्णता सत्यापन विफल: सभी 4 Collections या उनकी Subcollections पूरी तरह एक्सपोर्ट नहीं हुईं।');
+        }
+
+        let totalRootDocs = 0;
+        let totalSubDocs = 0;
+        for (const col of ROOT_COLLECTIONS) {
+          totalRootDocs += perRootStats[col].rootDocs;
+          totalSubDocs += perRootStats[col].subDocs;
+        }
+        const grandTotalDocs = totalRootDocs + totalSubDocs;
+
+        const finalBackupJson = {
+          backupMeta: {
+            platform: 'Mharo Exam',
+            mode: 'READ_ONLY_PAGINATED_RECURSIVE_BACKUP',
+            sessionId,
+            exportedAt: new Date().toISOString(),
+            firstPageReadTime: readTimestamps[0] || null,
+            lastPageReadTime: readTimestamps[readTimestamps.length - 1] || null,
+            exportedByUid: user.uid,
+            totalRootCollections: verifiedRootCollections.size,
+            totalPagesFetched,
+            totalRootDocuments: totalRootDocs,
+            totalSubcollectionDocuments: totalSubDocs,
+            grandTotalDocuments: grandTotalDocs,
+            perCollectionSummary: perRootStats
+          },
+          collections: rootCollectionsOutput
+        };
+
+        const jsonString = JSON.stringify(finalBackupJson, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+
+        const sessionBlobUrl = URL.createObjectURL(blob);
+        const fileStamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+        const fileName = `mharo-exam-backup-${fileStamp}.json`;
+
+        downloadLinkContainer.innerHTML = '';
+        const manualLink = document.createElement('a');
+        manualLink.href = sessionBlobUrl;
+        manualLink.download = fileName;
+        manualLink.className = 'dl-link';
+        manualLink.textContent = `📥 JSON Backup फाइल डाउनलोड करें (${fileName})`;
+        downloadLinkContainer.appendChild(manualLink);
+
+        const autoTrigger = document.createElement('a');
+        autoTrigger.href = sessionBlobUrl;
+        autoTrigger.download = fileName;
+        autoTrigger.style.display = 'none';
+        document.body.appendChild(autoTrigger);
+        autoTrigger.click();
+        document.body.removeChild(autoTrigger);
+
+        setTimeout(() => {
+          URL.revokeObjectURL(sessionBlobUrl);
+          if (manualLink.href === sessionBlobUrl) {
+            manualLink.removeAttribute('href');
+            manualLink.style.opacity = '0.5';
+            manualLink.textContent = '⏱️ लिंक की समय-सीमा समाप्त (नया बैकअप लें)';
+          }
+        }, 120000);
+
+        const breakdown = ROOT_COLLECTIONS.map((c) => {
+          const s = perRootStats[c];
+          return `• ${c}: Root = ${s.rootDocs}, Subcollection = ${s.subDocs}, Pages = ${s.pagesFetched}`;
+        }).join('\n');
+
+        showStatus(
+          `✅ पूर्ण Backup सफल और सत्यापित!\n\n` +
+          `कुल Root Collections: ${verifiedRootCollections.size} / ${ROOT_COLLECTIONS.length}\n` +
+          `कुल Root Documents: ${totalRootDocs}\n` +
+          `कुल Subcollection Documents: ${totalSubDocs}\n` +
+          `Grand Total Documents: ${grandTotalDocs}\n` +
+          `कुल API Pages पढ़े गए: ${totalPagesFetched}\n\n` +
+          `Collection विवरण:\n${breakdown}`,
+          'ok'
+        );
+      } catch (err) {
+        showStatus(`❌ Backup विफल (अधूरा बैकअप रद्द कर दिया गया):\n${err.message}`, 'err');
+      } finally {
+        startBackupBtn.disabled = false;
+      }
+    };
+  </script>
+</body>
+        </html>
+  
