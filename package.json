@@ -1,0 +1,12 @@
+{
+  "name": "mharo-exam",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.1"
+  }
+}
