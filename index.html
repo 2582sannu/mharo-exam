@@ -96,7 +96,6 @@
             <div id="brandLogoTrigger" onclick="handleSecretLogoTap()" class="flex items-center gap-2.5 min-w-0 cursor-pointer select-none active:scale-95 transition">
                 <div class="w-11 h-11 rounded-2xl bg-white p-1 flex items-center justify-center shadow-md shrink-0 border-2 border-amber-300 overflow-hidden">
                     <img src="logo.png" alt="म्हारो एग्जाम लोगो" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-full h-full object-contain rounded-xl">
-                    <!-- Fallback Crisp New Rajasthan Administrative Map Vector -->
                     <svg style="display:none" viewBox="0 0 120 110" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Rajasthan Map">
                         <defs>
                             <linearGradient id="rajNewGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -151,7 +150,7 @@
 
             <!-- STEP 1: HERO CARD & DUAL MODE SELECTOR -->
             <section id="step1StartSection" class="space-y-4">
-                <!-- Home Hero Card with New Rajasthan Map Logo -->
+                <!-- Home Hero Card -->
                 <div class="bg-gradient-to-br from-[#3b0764] via-[#581c87] to-[#9d174d] rounded-3xl p-5 sm:p-6 text-white shadow-xl relative overflow-hidden">
                     <div class="absolute -right-8 -top-8 w-44 h-44 bg-amber-400/15 rounded-full blur-2xl"></div>
                     <div class="flex flex-col sm:flex-row items-center gap-4 relative z-10 text-center sm:text-left">
@@ -176,7 +175,7 @@
                             </div>
                             <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">म्हारो एग्जाम</h2>
                             <p class="text-xs sm:text-sm text-pink-100 font-semibold mt-0.5">राजस्थान के हर विद्यार्थी का अपना Exam Platform</p>
-                            <p class="text-[11px] text-purple-200 mt-1.5">बिना लॉगिन Quick OMR Check या Email/Password लॉगिन से सुरक्षित Exam History</p>
+                            <p class="text-[11px] text-purple-200 mt-1.5">Auto-Detect Paper Set & Symbol • Quick OMR Check • Login OMR History</p>
                         </div>
                     </div>
                 </div>
@@ -197,25 +196,33 @@
                     <!-- MODE A: QUICK OMR CHECK (NO LOGIN, NO PERSONAL PROFILE SAVED) -->
                     <div id="quickModePanel" class="space-y-4">
                         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-emerald-900">
-                            <i class="fa-solid fa-bolt text-emerald-600 mt-0.5 text-sm"></i>
+                            <i class="fa-solid fa-wand-magic-sparkles text-emerald-600 mt-0.5 text-sm"></i>
                             <div>
-                                <b>बिना लॉगिन तुरंत OMR जाँचें (Zero Profile Saved):</b> कोई ईमेल, पासवर्ड या व्यक्तिगत जानकारी सेव नहीं होगी। सीधे परीक्षा, शिफ्ट व पेपर सेट चुनें और OMR भरें।
+                                <b>बिना लॉगिन तुरंत OMR जाँचें:</b> Paper Set चुनना अनिवार्य नहीं है—बाय-डिफ़ॉल्ट <b>Auto-Detect (Best Match)</b> चुना हुआ है, जो आपके OMR उत्तरों से सही सेट, कोड और सिंबल स्वतः पहचान लेगा।
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">परीक्षा चुनें (Exam) *</label>
                                 <select id="quickExamSelect" onchange="onQuickExamChange()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-extrabold text-slate-900 bg-slate-50"></select>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">शिफ्ट (Shift & Date) *</label>
-                                <select id="quickShiftSelect" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-bold text-slate-900 bg-slate-50"></select>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">शिफ्ट चुनें (Shift & Date) *</label>
+                                <select id="quickShiftSelect" onchange="renderInlineSetPicker('quick')" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-bold text-slate-900 bg-slate-50"></select>
                             </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">पेपर सेट व कोड (Set & Code) *</label>
-                                <select id="quickSetSelect" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-bold text-slate-900 bg-slate-50"></select>
+                        </div>
+
+                        <!-- Visual Set + QR + Paper Code + Symbol Selector (Default: Auto-Detect) -->
+                        <div class="bg-pink-50/60 border border-pink-200 rounded-2xl p-3.5 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-1">
+                                <div>
+                                    <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">Your Set (पेपर सेट, कोड व सिंबल — Optional)</h4>
+                                    <p class="text-[11px] text-slate-600">पुस्तिका पर छपा कोड व सिंबल चुनें या सीधे <b>Auto-Detect</b> पर रहने दें</p>
+                                </div>
+                                <span id="quickSelectedSetBadge" class="text-[11px] font-extrabold bg-purple-800 text-white px-2.5 py-1 rounded-full">✨ Auto-Detect (Default)</span>
                             </div>
+                            <div id="quickVisualSetGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-60 overflow-y-auto p-0.5"></div>
                         </div>
 
                         <p id="quickExamMetaLine" class="text-[11px] font-bold text-purple-700 px-1"></p>
@@ -252,31 +259,38 @@
                                 </div>
                                 <div>
                                     <label class="font-bold text-slate-700 block mb-1">शिफ्ट चुनें (Shift) *</label>
-                                    <select id="loginShiftSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold"></select>
-                                </div>
-                                <div>
-                                    <label class="font-bold text-slate-700 block mb-1">पेपर सेट (Paper Set) *</label>
-                                    <select id="loginSetSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                                    <select id="loginShiftSelect" onchange="renderInlineSetPicker('login')" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold"></select>
                                 </div>
                                 <div>
                                     <label class="font-bold text-slate-700 block mb-1">आपका नाम (Score Card हेतु)</label>
                                     <input type="text" id="loginStudentName" placeholder="उदा. SATISH PANWAR" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold uppercase">
                                 </div>
-                                <div>
-                                    <label class="font-bold text-slate-700 block mb-1">रोल नंबर (Optional)</label>
-                                    <input type="text" id="loginRollNo" placeholder="उदा. 1324235" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="font-bold text-slate-700 block mb-1">रोल नंबर</label>
+                                        <input type="text" id="loginRollNo" placeholder="1324235" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="font-bold text-slate-700 block mb-1">श्रेणी</label>
+                                        <select id="loginCategory" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold">
+                                            <option value="OBC">OBC</option>
+                                            <option value="General">General</option>
+                                            <option value="EWS">EWS</option>
+                                            <option value="MBC">MBC</option>
+                                            <option value="SC">SC</option>
+                                            <option value="ST">ST</option>
+                                        </select>
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="font-bold text-slate-700 block mb-1">श्रेणी (Category)</label>
-                                    <select id="loginCategory" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold">
-                                        <option value="OBC">OBC</option>
-                                        <option value="General">General</option>
-                                        <option value="EWS">EWS</option>
-                                        <option value="MBC">MBC</option>
-                                        <option value="SC">SC</option>
-                                        <option value="ST">ST</option>
-                                    </select>
+                            </div>
+
+                            <!-- Visual Set Picker in Login Mode -->
+                            <div class="bg-white border border-emerald-200 rounded-2xl p-3 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-slate-800">Paper Set, Code & Symbol (Optional)</span>
+                                    <span id="loginSelectedSetBadge" class="text-[10px] font-extrabold bg-purple-800 text-white px-2.5 py-0.5 rounded-full">✨ Auto-Detect (Default)</span>
                                 </div>
+                                <div id="loginVisualSetGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-52 overflow-y-auto p-0.5"></div>
                             </div>
 
                             <button type="button" onclick="startLoggedInOmrSession()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:opacity-95 text-white font-extrabold py-3.5 px-5 rounded-2xl shadow-md text-sm flex items-center justify-center gap-2">
@@ -336,11 +350,11 @@
                 <div class="mt-3 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div>
                         <span id="profExamName" class="text-xs sm:text-sm font-extrabold text-purple-950 block">Exam Name</span>
-                        <p id="profShiftText" class="text-xs font-bold text-pink-700 mt-0.5">Shift • Set • Paper Code</p>
+                        <p id="profShiftText" class="text-xs font-bold text-pink-700 mt-0.5">Shift • Auto-Detect Set</p>
                     </div>
                     <button type="button" onclick="openSetSelectorModal()" class="bg-white hover:bg-purple-50 text-purple-900 border border-purple-300 text-xs font-extrabold px-3 py-2 rounded-xl shadow-2xs transition flex items-center gap-1.5 shrink-0 no-print">
                         <i class="fa-solid fa-qrcode text-purple-700"></i>
-                        <span id="profSetBtnLabel">Change Shift / Set</span>
+                        <span id="profSetBtnLabel">✨ Auto-Detect Set</span>
                         <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
                     </button>
                 </div>
@@ -391,7 +405,7 @@
                         </div>
                         <div class="flex items-center gap-2 text-[11px] font-mono font-extrabold">
                             <span class="bg-white border border-pink-300 text-slate-900 px-2.5 py-1 rounded-lg">SHIFT: <b id="omrStripShift">Shift 1</b></span>
-                            <span class="bg-white border border-pink-300 text-pink-900 px-2.5 py-1 rounded-lg">SET: <b id="omrStripSet">Set 01 (A101)</b></span>
+                            <span class="bg-white border border-pink-300 text-pink-900 px-2.5 py-1 rounded-lg">SET: <b id="omrStripSet">✨ Auto-Detect</b></span>
                         </div>
                     </div>
 
@@ -438,18 +452,39 @@
                             </div>
                         </div>
 
-                        <!-- Paper Code & Set Switcher -->
+                        <!-- QR Code + Paper Code + Symbol + Set Switcher -->
                         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
                             <div class="flex items-center gap-3">
                                 <div class="bg-white px-3 py-2 rounded-xl border border-slate-200 text-center shrink-0 shadow-2xs">
-                                    <span class="text-[9px] font-extrabold text-slate-400 block">PAPER CODE</span>
-                                    <span id="scPaperCodeBold" class="block font-mono font-extrabold text-base text-purple-950 tracking-wider">A101</span>
+                                    <div class="flex items-center justify-center gap-2">
+                                        <svg class="w-8 h-8 text-slate-900" viewBox="0 0 36 36" fill="currentColor">
+                                            <rect x="2" y="2" width="10" height="10" rx="1"/>
+                                            <rect x="4" y="4" width="6" height="6" fill="white"/>
+                                            <rect x="5.5" y="5.5" width="3" height="3"/>
+                                            <rect x="24" y="2" width="10" height="10" rx="1"/>
+                                            <rect x="26" y="4" width="6" height="6" fill="white"/>
+                                            <rect x="27.5" y="5.5" width="3" height="3"/>
+                                            <rect x="2" y="24" width="10" height="10" rx="1"/>
+                                            <rect x="4" y="26" width="6" height="6" fill="white"/>
+                                            <rect x="5.5" y="27.5" width="3" height="3"/>
+                                            <rect x="15" y="4" width="4" height="6"/>
+                                            <rect x="15" y="14" width="6" height="6"/>
+                                            <rect x="24" y="15" width="5" height="5"/>
+                                            <rect x="15" y="24" width="6" height="4"/>
+                                            <rect x="24" y="24" width="8" height="8"/>
+                                        </svg>
+                                        <span id="scSetSymbolBig" class="text-2xl leading-none font-bold text-slate-900">⇨</span>
+                                    </div>
+                                    <span id="scPaperCodeBold" class="block font-mono font-extrabold text-sm text-purple-950 tracking-wider mt-1">D347</span>
                                 </div>
                                 <div>
-                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 block">YOUR SHIFT & PAPER SET</span>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-700">YOUR SHIFT & PAPER SET</span>
+                                        <span id="scAutoDetectedBadge" class="hidden text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">✨ Auto-Detected</span>
+                                    </div>
                                     <div class="flex items-center gap-2 mt-0.5">
                                         <b id="scSetNameBig" class="text-base sm:text-lg font-extrabold text-slate-900">Set 01</b>
-                                        <span id="scPaperCodePill" class="font-mono text-xs font-extrabold bg-purple-100 text-purple-900 px-2 py-0.5 rounded-md">Code: A101</span>
+                                        <span id="scPaperCodePill" class="font-mono text-xs font-extrabold bg-purple-100 text-purple-900 px-2 py-0.5 rounded-md">Code: D347</span>
                                     </div>
                                 </div>
                             </div>
@@ -661,7 +696,7 @@
                     </div>
                     <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3">
                         <span class="text-[10px] font-extrabold text-amber-700 uppercase block">Hardest Shift</span>
-                        <b id="statHardestShift" class="text-lg sm:text-2xl font-extrabold text-amber-900">—</b>
+                        <b id="statHardestShift" class="text-lg sm:text-2xl font-extrabold text-amber-90">—</b>
                     </div>
                 </div>
 
@@ -671,13 +706,13 @@
 
     </main>
 
-    <!-- ==================== SET & PAPER CODE SELECTOR MODAL ==================== -->
+    <!-- ==================== SET, PAPER CODE & SYMBOL SELECTOR MODAL ==================== -->
     <div id="setSelectorModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-purple-200">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl border border-purple-200">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Choose Shift & Paper Set</h3>
-                    <p class="text-xs text-slate-500">हर सेट का अपना Paper Code व Answer Key होती है</p>
+                    <h3 class="text-base font-extrabold text-slate-900">Your Set (पेपर कोड व सिंबल चुनें)</h3>
+                    <p class="text-xs text-slate-500">पुस्तिका पर छपा कोड व सिंबल चुनें या Auto-Detect चुनें</p>
                 </div>
                 <button onclick="closeSetSelectorModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -685,11 +720,11 @@
             <div class="mt-3 space-y-3">
                 <div>
                     <label class="text-xs font-bold text-slate-600 block mb-1">Exam Shift</label>
-                    <select id="modalShiftSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"></select>
+                    <select id="modalShiftSelect" onchange="renderModalSetCards()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"></select>
                 </div>
                 <div>
-                    <label class="text-xs font-bold text-slate-600 block mb-1.5">Paper Set & Booklet Code</label>
-                    <div id="modalSetGrid" class="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto p-1"></div>
+                    <label class="text-xs font-bold text-slate-600 block mb-1.5">Paper Set, Booklet Code & Symbol</label>
+                    <div id="modalSetGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-72 overflow-y-auto p-1"></div>
                 </div>
             </div>
         </div>
@@ -705,7 +740,7 @@
                     </div>
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-slate-900">म्हारो एग्जाम — Owner Admin CMS</h3>
-                        <p class="text-[11px] text-slate-500">Verified by Owner Firebase Account UID</p>
+                        <p class="text-[11px] text-slate-500">Per-Exam, Per-Shift, Per-Set Paper Code, Symbol & Answer Key Manager</p>
                     </div>
                 </div>
                 <button onclick="closeAdminCms()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center">
@@ -741,7 +776,7 @@
 
                 <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-extrabold">
                     <button onclick="switchCmsTab('exams')" id="cmsTabBtnExams" class="py-2 px-3 rounded-xl bg-purple-800 text-white">1. Exams & Shifts</button>
-                    <button onclick="switchCmsTab('keys')" id="cmsTabBtnKeys" class="py-2 px-3 rounded-xl text-slate-700">2. Paper Codes & Keys</button>
+                    <button onclick="switchCmsTab('keys')" id="cmsTabBtnKeys" class="py-2 px-3 rounded-xl text-slate-700">2. Set Code, Symbol & Key</button>
                     <button onclick="switchCmsTab('submissions')" id="cmsTabBtnSubmissions" class="py-2 px-3 rounded-xl text-slate-700">3. Saved Results</button>
                 </div>
 
@@ -756,7 +791,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                             <div class="sm:col-span-2">
                                 <label class="font-bold text-slate-600 block mb-1">Exam Name *</label>
-                                <input type="text" id="cmsExamName" placeholder="e.g., Rajasthan CET Graduation 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <input type="text" id="cmsExamName" placeholder="e.g., Rajasthan CET 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
                             </div>
                             <div>
                                 <label class="font-bold text-slate-600 block mb-1">Conducting Board *</label>
@@ -764,11 +799,11 @@
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="font-bold text-slate-600 block mb-1">Exam Date / Range *</label>
-                                <input type="text" id="cmsExamDateRange" placeholder="e.g., 10 Dec 2026 – 12 Dec 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <input type="text" id="cmsExamDateRange" placeholder="e.g., 01 Dec 2026 – 03 Dec 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
                             </div>
                             <div>
                                 <label class="font-bold text-slate-600 block mb-1">Total Questions *</label>
-                                <input type="number" id="cmsTotalQ" value="150" min="5" max="300" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <input type="number" id="cmsTotalQ" value="120" min="5" max="300" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
                             </div>
                             <div>
                                 <label class="font-bold text-slate-600 block mb-1">Marks per Correct (+)</label>
@@ -780,19 +815,19 @@
                             </div>
                             <div>
                                 <label class="font-bold text-slate-600 block mb-1">Negative for Blank (-)</label>
-                                <input type="number" step="0.0001" id="cmsNegBlank" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <input type="number" step="0.0001" id="cmsNegBlank" value="0.6667" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
                             </div>
                             <div>
                                 <label class="font-bold text-slate-600 block mb-1">Max Allowed Blanks</label>
-                                <input type="number" id="cmsMaxBlanks" value="15" min="0" max="300" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <input type="number" id="cmsMaxBlanks" value="12" min="0" max="300" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
                             </div>
                             <div>
                                 <label class="font-bold text-slate-600 block mb-1">Qualifying %</label>
                                 <input type="number" id="cmsQualPct" value="40" min="0" max="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
                             </div>
                             <div>
-                                <label class="font-bold text-slate-600 block mb-1">Total Sets (e.g. 4 or 24)</label>
-                                <input type="number" id="cmsNumSets" value="4" min="1" max="30" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <label class="font-bold text-slate-600 block mb-1">Sets per Shift (e.g. 12 or 24)</label>
+                                <input type="number" id="cmsNumSets" value="12" min="1" max="30" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
                             </div>
                         </div>
 
@@ -801,7 +836,7 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <h5 class="text-xs font-extrabold text-purple-900">Shifts, Dates & Timings</h5>
-                                    <p class="text-[10px] text-slate-500">हर शिफ्ट का नाम, तारीख और समय बदलें या नई शिफ्ट जोड़ें</p>
+                                    <p class="text-[10px] text-slate-500">हर शिफ्ट के अपने अलग Paper Codes, Symbols और Answer Keys होंगे</p>
                                 </div>
                                 <button type="button" onclick="addShiftEditorRow()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 font-extrabold text-[11px] px-3 py-1.5 rounded-xl transition">
                                     + Add Shift
@@ -818,42 +853,76 @@
                     <div id="cmsExamListContainer" class="space-y-2"></div>
                 </div>
 
-                <!-- TAB 2: PAPER CODES & ANSWER KEYS -->
+                <!-- TAB 2: PER-SHIFT, PER-SET PAPER CODE, SYMBOL & ANSWER KEY -->
                 <div id="cmsPanelKeys" class="hidden space-y-3 text-xs">
                     <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-3">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <div>
-                                <label class="font-bold text-slate-600 block mb-1">Exam</label>
+                                <label class="font-bold text-slate-600 block mb-1">1. Exam चुनें</label>
                                 <select id="cmsKeyExamSelect" onchange="onCmsKeySelectionChange(true)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
                             </div>
                             <div>
-                                <label class="font-bold text-slate-600 block mb-1">Shift</label>
+                                <label class="font-bold text-slate-600 block mb-1">2. Shift चुनें (हर शिफ्ट अलग)</label>
                                 <select id="cmsKeyShiftSelect" onchange="onCmsKeySelectionChange(false)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
                             </div>
                             <div>
-                                <label class="font-bold text-slate-600 block mb-1">Paper Set</label>
+                                <label class="font-bold text-slate-600 block mb-1">3. Paper Set चुनें</label>
                                 <select id="cmsKeySetSelect" onchange="onCmsKeySelectionChange(false)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
                             </div>
                         </div>
 
-                        <div class="bg-white p-3 rounded-xl border border-purple-200 flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <span class="text-[11px] font-extrabold text-purple-900 block">Paper Code (पेपर कोड)</span>
-                                <span class="text-[10px] text-slate-500">उदा. Set 01 → 101A या D347</span>
-                            </div>
-                            <input type="text" id="cmsPaperCodeInput" maxlength="12" placeholder="101A" class="w-32 px-3 py-1.5 rounded-lg border-2 border-purple-300 font-mono font-extrabold text-center uppercase text-sm">
+                        <!-- Status Pills of Saved Sets in Current Shift -->
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                            <span class="text-[10px] font-extrabold text-slate-500 uppercase block mb-1.5">इस Shift के सभी Sets की स्थिति (टैप करके चुनें):</span>
+                            <div id="cmsShiftSetsOverview" class="flex flex-wrap gap-1.5"></div>
                         </div>
 
+                        <!-- Paper Code + Symbol Editor for Selected Exam -> Shift -> Set -->
+                        <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-2.5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-[11px] font-extrabold text-purple-900 block mb-1">Paper Code (इस Shift & Set का कोड)</label>
+                                    <input type="text" id="cmsPaperCodeInput" maxlength="12" placeholder="उदा. D347" class="w-full px-3 py-2 rounded-lg border-2 border-purple-300 font-mono font-extrabold uppercase text-sm">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-extrabold text-purple-900 block mb-1">Booklet Symbol (इस Shift & Set का चिह्न)</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="cmsSetSymbolInput" maxlength="4" placeholder="⇨" class="w-20 px-3 py-2 rounded-lg border-2 border-purple-300 text-center font-extrabold text-lg">
+                                        <select onchange="if(this.value) document.getElementById('cmsSetSymbolInput').value=this.value" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50 font-bold text-xs">
+                                            <option value="">-- Quick Symbol चुनें --</option>
+                                            <option value="⇨">⇨ (Right Arrow)</option>
+                                            <option value="△">△ (Triangle)</option>
+                                            <option value="⚙">⚙ (Gear / Chakra)</option>
+                                            <option value="■">■ (Filled Square)</option>
+                                            <option value="◎">◎ (Double Circle)</option>
+                                            <option value="❖">❖ (Diamond Flower)</option>
+                                            <option value="✥">✥ (Four Cross)</option>
+                                            <option value="↱">↱ (Turn Arrow)</option>
+                                            <option value="★">★ (Filled Star)</option>
+                                            <option value="÷">÷ (Division Sign)</option>
+                                            <option value="♥">♥ (Heart)</option>
+                                            <option value="✚">✚ (Plus Cross)</option>
+                                            <option value="☀">☀ (Sun)</option>
+                                            <option value="♣">♣ (Club)</option>
+                                            <option value="♠">♠ (Spade)</option>
+                                            <option value="◆">◆ (Diamond)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Separate Answer Key for this Exam -> Shift -> Set -->
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <label class="font-bold text-slate-700">Answer Key (A,B,C,D या Deleted के लिए DEL लिखें)</label>
+                                <label class="font-bold text-slate-700">इस Set की अलग Official Answer Key (A,B,C,D या DEL)</label>
                                 <span id="cmsKeyLenIndicator" class="font-mono font-bold text-purple-700">0 / 0</span>
                             </div>
                             <textarea id="cmsAnswerKeyTextarea" rows="5" placeholder="A,B,C,D,A,C,DEL,B..." class="w-full p-2.5 rounded-xl border border-slate-300 font-mono text-xs uppercase bg-white"></textarea>
                         </div>
 
-                        <button type="button" onclick="savePaperCodeAndKey()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2.5 rounded-xl text-xs">
-                            <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Save Paper Code & Answer Key
+                        <button type="button" onclick="savePaperCodeAndKey()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs shadow">
+                            <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Save This Set's Code, Symbol & Answer Key
                         </button>
                     </div>
                 </div>
@@ -900,27 +969,28 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        const LOCAL_EXAMS_CACHE_KEY = 'mharo_exam_v2_exams_cache';
+        const LOCAL_EXAMS_CACHE_KEY = 'mharo_exam_v2_exams_cache_v3';
+        const DEFAULT_SYMBOLS = ['⇨', '△', '⚙', '■', '◎', '❖', '✥', '↱', '★', '÷', '♥', '✚', '☀', '♣', '♠', '◆'];
 
         const DEFAULT_EXAMS = [
             {
                 id: 'rssb_cet_2026',
                 name: 'Rajasthan CET (Graduation / 10+2) 2026',
                 board: 'RSSB',
-                dateRange: '2026',
-                totalQuestions: 150,
+                dateRange: '01 Dec 2026 – 03 Dec 2026',
+                totalQuestions: 120,
                 posMark: 2,
                 negWrong: 0.6667,
-                negBlank: 0,
-                maxBlanks: 15,
+                negBlank: 0.6667,
+                maxBlanks: 12,
                 qualPct: 40,
-                numSets: 4,
+                numSets: 12,
                 active: true,
                 shifts: [
                     { id: 'Shift 1', name: 'Shift 1', date: '2026-12-01', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
                     { id: 'Shift 2', name: 'Shift 2', date: '2026-12-01', session: 'Evening Shift (3:00 PM - 6:00 PM)' }
                 ],
-                paperCodes: { 'Set 01': '101A', 'Set 02': '102B', 'Set 03': '103C', 'Set 04': '104D' },
+                shiftSetMeta: {},
                 answerKeys: {}
             }
         ];
@@ -928,6 +998,8 @@
         let examsList = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
         let activeExam = examsList[0];
         let currentAuthUser = null;
+        let selectedQuickSet = 'AUTO'; // Default Auto-Detect!
+        let selectedLoginSet = 'AUTO'; // Default Auto-Detect!
         let activeSession = null;
         let userOmrAnswers = [];
         let lastScoreReport = null;
@@ -1008,6 +1080,73 @@
             }
         }
 
+        // ==================== PER-EXAM, PER-SHIFT, PER-SET METADATA & KEYS ====================
+        function getSetMeta(exam, shiftId, setName) {
+            const key = `${shiftId}_${setName}`;
+            const num = parseInt(setName.replace(/\D/g, ''), 10) || 1;
+            const defaultSym = DEFAULT_SYMBOLS[(num - 1) % DEFAULT_SYMBOLS.length];
+            const defaultCode = (exam.paperCodes && exam.paperCodes[setName]) ? exam.paperCodes[setName] : 'D347';
+
+            if (exam.shiftSetMeta && exam.shiftSetMeta[key]) {
+                return {
+                    code: exam.shiftSetMeta[key].code || defaultCode,
+                    symbol: exam.shiftSetMeta[key].symbol || defaultSym
+                };
+            }
+            return { code: defaultCode, symbol: defaultSym };
+        }
+
+        function hasSavedAnswerKey(exam, shiftId, setName) {
+            const keyId = `${shiftId}_${setName}`;
+            const len = Number(exam.totalQuestions);
+            return Boolean(exam.answerKeys && Array.isArray(exam.answerKeys[keyId]) && exam.answerKeys[keyId].length === len);
+        }
+
+        function getAnswerKeyFor(exam, shiftId, setName) {
+            const keyId = `${shiftId}_${setName}`;
+            const len = Number(exam.totalQuestions);
+            if (exam.answerKeys && Array.isArray(exam.answerKeys[keyId]) && exam.answerKeys[keyId].length === len) {
+                return exam.answerKeys[keyId];
+            }
+            const opts = ['A', 'B', 'C', 'D'];
+            const sNum = parseInt(shiftId.replace(/\D/g, ''), 10) || 1;
+            const pNum = parseInt(setName.replace(/\D/g, ''), 10) || 1;
+            const generated = [];
+            for (let i = 0; i < len; i++) {
+                generated.push(opts[(i * 5 + sNum * 7 + pNum * 3) % 4]);
+            }
+            return generated;
+        }
+
+        // Auto-Detect Best Matching Paper Set from User OMR Answers
+        function detectBestMatchingSet(exam, shiftId, answers) {
+            const numSets = Number(exam.numSets) || 12;
+            const allSetNames = Array.from({ length: numSets }, (_, i) => `Set ${String(i + 1).padStart(2, '0')}`);
+
+            // Prefer sets that have real saved Answer Keys in this shift; fallback to all sets if none saved yet
+            const savedSets = allSetNames.filter(s => hasSavedAnswerKey(exam, shiftId, s));
+            const candidateSets = savedSets.length > 0 ? savedSets : allSetNames;
+
+            let bestSet = candidateSets[0] || 'Set 01';
+            let bestCorrect = -1;
+
+            for (const setName of candidateSets) {
+                const key = getAnswerKeyFor(exam, shiftId, setName);
+                let matches = 0;
+                for (let i = 0; i < key.length; i++) {
+                    const u = answers[i];
+                    if (u && u !== 'E' && u === key[i]) {
+                        matches++;
+                    }
+                }
+                if (matches > bestCorrect) {
+                    bestCorrect = matches;
+                    bestSet = setName;
+                }
+            }
+            return bestSet;
+        }
+
         // ==================== UTILITIES ====================
         function showToast(msg, isErr = false) {
             const el = document.getElementById('toastBanner');
@@ -1038,29 +1177,6 @@
             const obj = getShiftObject(exam, shiftId);
             const dt = obj.date ? `${formatDisplayDate(obj.date)} • ` : '';
             return `${obj.name} (${dt}${obj.session})`;
-        }
-
-        function getPaperCodeForSet(exam, setCode) {
-            if (exam.paperCodes && exam.paperCodes[setCode]) return exam.paperCodes[setCode];
-            const num = parseInt(setCode.replace(/\D/g, ''), 10) || 1;
-            const letters = ['A', 'B', 'C', 'D'];
-            return `${100 + num}${letters[(num - 1) % 4]}`;
-        }
-
-        function getAnswerKeyFor(exam, shiftId, setCode) {
-            const keyId = `${shiftId}_${setCode}`;
-            const len = Number(exam.totalQuestions);
-            if (exam.answerKeys && Array.isArray(exam.answerKeys[keyId]) && exam.answerKeys[keyId].length === len) {
-                return exam.answerKeys[keyId];
-            }
-            const opts = ['A', 'B', 'C', 'D'];
-            const sNum = parseInt(shiftId.replace(/\D/g, ''), 10) || 1;
-            const pNum = parseInt(setCode.replace(/\D/g, ''), 10) || 1;
-            const generated = [];
-            for (let i = 0; i < len; i++) {
-                generated.push(opts[(i * 5 + sNum * 7 + pNum * 3) % 4]);
-            }
-            return generated;
         }
 
         let logoTapCount = 0;
@@ -1117,34 +1233,85 @@
             onLoginExamChange();
         }
 
-        function populateShiftAndSetFor(exam, shiftSelId, setSelId) {
-            const shiftSel = document.getElementById(shiftSelId);
-            const setSel = document.getElementById(setSelId);
-            if (!exam || !shiftSel || !setSel) return;
-
-            const shifts = exam.shifts || [{ name: 'Shift 1', date: '', session: 'Morning Shift' }];
-            shiftSel.innerHTML = shifts.map(s => `<option value="${s.name}">${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`).join('');
-
-            const numSets = Number(exam.numSets) || 4;
-            setSel.innerHTML = Array.from({ length: numSets }, (_, i) => {
-                const sName = `Set ${String(i + 1).padStart(2, '0')}`;
-                const pCode = getPaperCodeForSet(exam, sName);
-                return `<option value="${sName}">${sName} — Code: ${pCode}</option>`;
-            }).join('');
-        }
-
         function onQuickExamChange() {
             const id = document.getElementById('quickExamSelect').value;
             const ex = examsList.find(e => e.id === id) || examsList[0];
             activeExam = ex;
-            populateShiftAndSetFor(ex, 'quickShiftSelect', 'quickSetSelect');
+            selectedQuickSet = 'AUTO';
+            const shifts = ex.shifts || [{ name: 'Shift 1', date: '', session: 'Morning Shift' }];
+            document.getElementById('quickShiftSelect').innerHTML = shifts.map(s => `<option value="${s.name}">${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`).join('');
             document.getElementById('quickExamMetaLine').textContent = `📅 ${ex.dateRange || 'Scheduled'}  •  ${ex.totalQuestions} Questions  •  +${ex.posMark} / -${ex.negWrong}`;
+            renderInlineSetPicker('quick');
         }
 
         function onLoginExamChange() {
             const id = document.getElementById('loginExamSelect').value;
             const ex = examsList.find(e => e.id === id) || examsList[0];
-            populateShiftAndSetFor(ex, 'loginShiftSelect', 'loginSetSelect');
+            selectedLoginSet = 'AUTO';
+            const shifts = ex.shifts || [{ name: 'Shift 1', date: '', session: 'Morning Shift' }];
+            document.getElementById('loginShiftSelect').innerHTML = shifts.map(s => `<option value="${s.name}">${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`).join('');
+            renderInlineSetPicker('login');
+        }
+
+        function buildSetCardsHtml(exam, shiftId, selectedVal, clickHandlerName) {
+            const isAuto = selectedVal === 'AUTO';
+            let html = `
+            <button type="button" onclick="${clickHandlerName}('AUTO')" class="p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center justify-center min-h-[96px] ${isAuto ? 'bg-purple-50 border-purple-700 shadow-sm' : 'bg-white hover:bg-purple-50/40 border-slate-200'}">
+                <span class="text-purple-700 text-lg mb-1">✦</span>
+                <span class="text-[11px] font-extrabold text-slate-900 leading-tight">Let website find my set</span>
+                <span class="text-[10px] font-bold text-purple-700 mt-0.5">auto-detect (best)</span>
+            </button>`;
+
+            const numSets = Number(exam.numSets) || 12;
+            for (let i = 1; i <= numSets; i++) {
+                const sName = `Set ${String(i).padStart(2, '0')}`;
+                const meta = getSetMeta(exam, shiftId, sName);
+                const isSelected = selectedVal === sName;
+                html += `
+                <button type="button" onclick="${clickHandlerName}('${sName}')" class="p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center justify-between min-h-[96px] ${isSelected ? 'bg-purple-50 border-purple-700 shadow-sm' : 'bg-white hover:bg-slate-50 border-slate-200'}">
+                    <div class="flex items-center justify-center gap-2 mt-0.5">
+                        <svg class="w-6 h-6 text-slate-900" viewBox="0 0 36 36" fill="currentColor">
+                            <rect x="2" y="2" width="10" height="10" rx="1"/><rect x="4" y="4" width="6" height="6" fill="white"/><rect x="5.5" y="5.5" width="3" height="3"/>
+                            <rect x="24" y="2" width="10" height="10" rx="1"/><rect x="26" y="4" width="6" height="6" fill="white"/><rect x="27.5" y="5.5" width="3" height="3"/>
+                            <rect x="2" y="24" width="10" height="10" rx="1"/><rect x="4" y="26" width="6" height="6" fill="white"/><rect x="5.5" y="27.5" width="3" height="3"/>
+                            <rect x="15" y="14" width="6" height="6"/><rect x="24" y="24" width="8" height="8"/>
+                        </svg>
+                        <span class="text-lg font-extrabold text-slate-900 leading-none">${meta.symbol}</span>
+                    </div>
+                    <span class="font-mono font-extrabold text-xs text-slate-900 tracking-wide mt-1">${meta.code}</span>
+                    <span class="text-[11px] font-bold ${isSelected ? 'text-purple-800' : 'text-slate-500'}">${sName}</span>
+                </button>`;
+            }
+            return html;
+        }
+
+        function renderInlineSetPicker(mode) {
+            if (mode === 'quick') {
+                const ex = examsList.find(e => e.id === document.getElementById('quickExamSelect').value) || examsList[0];
+                const shiftId = document.getElementById('quickShiftSelect').value || (ex.shifts?.[0]?.name || 'Shift 1');
+                document.getElementById('quickVisualSetGrid').innerHTML = buildSetCardsHtml(ex, shiftId, selectedQuickSet, 'selectQuickVisualSet');
+                const meta = selectedQuickSet === 'AUTO' ? null : getSetMeta(ex, shiftId, selectedQuickSet);
+                document.getElementById('quickSelectedSetBadge').textContent = selectedQuickSet === 'AUTO'
+                    ? '✨ Auto-Detect (Default)'
+                    : `${selectedQuickSet} • ${meta.code} ${meta.symbol}`;
+            } else {
+                const ex = examsList.find(e => e.id === document.getElementById('loginExamSelect').value) || examsList[0];
+                const shiftId = document.getElementById('loginShiftSelect').value || (ex.shifts?.[0]?.name || 'Shift 1');
+                document.getElementById('loginVisualSetGrid').innerHTML = buildSetCardsHtml(ex, shiftId, selectedLoginSet, 'selectLoginVisualSet');
+                const meta = selectedLoginSet === 'AUTO' ? null : getSetMeta(ex, shiftId, selectedLoginSet);
+                document.getElementById('loginSelectedSetBadge').textContent = selectedLoginSet === 'AUTO'
+                    ? '✨ Auto-Detect (Default)'
+                    : `${selectedLoginSet} • ${meta.code} ${meta.symbol}`;
+            }
+        }
+
+        function selectQuickVisualSet(val) {
+            selectedQuickSet = val;
+            renderInlineSetPicker('quick');
+        }
+        function selectLoginVisualSet(val) {
+            selectedLoginSet = val;
+            renderInlineSetPicker('login');
         }
 
         // ==================== AUTHENTICATION (STUDENT & OWNER) ====================
@@ -1197,7 +1364,8 @@
                 mode: 'quick',
                 examId: activeExam.id,
                 shiftId: document.getElementById('quickShiftSelect').value,
-                setCode: document.getElementById('quickSetSelect').value,
+                setCode: selectedQuickSet || 'AUTO',
+                isAutoSet: (selectedQuickSet || 'AUTO') === 'AUTO',
                 name: 'QUICK OMR CHECK',
                 rollNo: 'GUEST',
                 category: 'General'
@@ -1214,7 +1382,8 @@
                 mode: 'login',
                 examId: activeExam.id,
                 shiftId: document.getElementById('loginShiftSelect').value,
-                setCode: document.getElementById('loginSetSelect').value,
+                setCode: selectedLoginSet || 'AUTO',
+                isAutoSet: (selectedLoginSet || 'AUTO') === 'AUTO',
                 name: typedName || currentAuthUser.email.split('@')[0].toUpperCase(),
                 rollNo: document.getElementById('loginRollNo').value.trim() || '—',
                 category: document.getElementById('loginCategory').value
@@ -1236,7 +1405,6 @@
 
         function refreshActiveBannerUI() {
             const s = activeSession;
-            const pCode = getPaperCodeForSet(activeExam, s.setCode);
             const initials = s.name.split(' ').map(w => w[0]).slice(0, 2).join('');
 
             document.getElementById('profAvatar').textContent = initials || 'ME';
@@ -1256,13 +1424,19 @@
                 submitLbl.textContent = 'Save to History & View Score Card';
             }
 
+            let setDisplay = '✨ Auto-Detect Set & Code';
+            if (s.setCode && s.setCode !== 'AUTO') {
+                const meta = getSetMeta(activeExam, s.shiftId, s.setCode);
+                setDisplay = `${s.setCode} (${meta.code} ${meta.symbol})`;
+            }
+
             document.getElementById('profExamName').textContent = activeExam.name;
-            document.getElementById('profShiftText').textContent = `${formatShiftFullLabel(activeExam, s.shiftId)} • ${s.setCode} (Code: ${pCode})`;
-            document.getElementById('profSetBtnLabel').textContent = `${s.setCode} (${pCode})`;
+            document.getElementById('profShiftText').textContent = `${formatShiftFullLabel(activeExam, s.shiftId)} • ${setDisplay}`;
+            document.getElementById('profSetBtnLabel').textContent = setDisplay;
 
             document.getElementById('omrSheetExamHeader').textContent = activeExam.name;
             document.getElementById('omrStripShift').textContent = s.shiftId;
-            document.getElementById('omrStripSet').textContent = `${s.setCode} (${pCode})`;
+            document.getElementById('omrStripSet').textContent = setDisplay;
         }
 
         function resetToHome() {
@@ -1278,20 +1452,13 @@
             const shiftSel = document.getElementById('modalShiftSelect');
             const shifts = activeExam.shifts || [];
             shiftSel.innerHTML = shifts.map(s => `<option value="${s.name}" ${s.name === activeSession.shiftId ? 'selected' : ''}>${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`).join('');
-
-            const numSets = Number(activeExam.numSets) || 4;
-            document.getElementById('modalSetGrid').innerHTML = Array.from({ length: numSets }, (_, i) => {
-                const sName = `Set ${String(i + 1).padStart(2, '0')}`;
-                const pCode = getPaperCodeForSet(activeExam, sName);
-                const isActive = sName === activeSession.setCode;
-                return `
-                <button type="button" onclick="applyShiftAndSet('${sName}')" class="p-2.5 rounded-xl border text-left transition ${isActive ? 'bg-purple-800 text-white border-purple-900 shadow' : 'bg-slate-50 hover:bg-purple-50 text-slate-800 border-slate-200'}">
-                    <span class="text-xs font-extrabold block">${sName}</span>
-                    <span class="font-mono text-[11px] font-bold ${isActive ? 'text-amber-300' : 'text-purple-700'}">Code: ${pCode}</span>
-                </button>`;
-            }).join('');
-
+            renderModalSetCards();
             document.getElementById('setSelectorModal').classList.remove('hidden');
+        }
+
+        function renderModalSetCards() {
+            const shiftId = document.getElementById('modalShiftSelect').value || activeSession.shiftId;
+            document.getElementById('modalSetGrid').innerHTML = buildSetCardsHtml(activeExam, shiftId, activeSession.setCode, 'applyShiftAndSet');
         }
 
         function closeSetSelectorModal() {
@@ -1301,12 +1468,13 @@
         function applyShiftAndSet(setName) {
             activeSession.shiftId = document.getElementById('modalShiftSelect').value;
             activeSession.setCode = setName;
+            activeSession.isAutoSet = (setName === 'AUTO');
             closeSetSelectorModal();
             refreshActiveBannerUI();
             if (!document.getElementById('step3ScoreCardSection').classList.contains('hidden')) {
                 calculateAndShowScoreCard();
             } else {
-                showToast(`Updated: ${activeSession.shiftId} • ${setName}`);
+                showToast(setName === 'AUTO' ? 'Set Mode: Auto-Detect Selected' : `Selected: ${activeSession.shiftId} • ${setName}`);
             }
         }
 
@@ -1398,16 +1566,26 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // ==================== SCORE CALCULATION & CONDITIONAL SAVE ====================
+        // ==================== SCORE CALCULATION, AUTO-DETECT & CONDITIONAL SAVE ====================
         async function calculateAndShowScoreCard() {
             if (!activeSession || !activeExam) return;
+
+            // Resolve Set: either Auto-Detect or User Chosen
+            let resolvedSet = activeSession.setCode;
+            let wasAutoDetected = false;
+            if (!resolvedSet || resolvedSet === 'AUTO' || activeSession.isAutoSet) {
+                resolvedSet = detectBestMatchingSet(activeExam, activeSession.shiftId, userOmrAnswers);
+                wasAutoDetected = true;
+            }
 
             const totalQ = Number(activeExam.totalQuestions);
             const posMark = Number(activeExam.posMark);
             const negWrongUnit = Number(activeExam.negWrong ?? 0);
             const negBlankUnit = Number(activeExam.negBlank ?? 0);
-            const key = getAnswerKeyFor(activeExam, activeSession.shiftId, activeSession.setCode);
-            const paperCode = getPaperCodeForSet(activeExam, activeSession.setCode);
+            const key = getAnswerKeyFor(activeExam, activeSession.shiftId, resolvedSet);
+            const setMeta = getSetMeta(activeExam, activeSession.shiftId, resolvedSet);
+            const paperCode = setMeta.code;
+            const setSymbol = setMeta.symbol;
 
             let attempted = 0, correct = 0, wrong = 0, markedE = 0, blank = 0, deleted = 0;
             const rows = [];
@@ -1444,7 +1622,7 @@
             const totalLost = negWrong + negBlank;
             const rawMarks = +(posScore + delBonus - totalLost).toFixed(4);
 
-            // Save to Firestore ONLY if in Login Mode (Zero DB write in Quick OMR Mode!)
+            // Save to Firestore ONLY if in Login Mode
             let savedToHistory = false;
             if (activeSession.mode === 'login' && currentAuthUser) {
                 try {
@@ -1458,8 +1636,9 @@
                         rollNo: activeSession.rollNo,
                         category: activeSession.category,
                         shiftId: activeSession.shiftId,
-                        setCode: activeSession.setCode,
+                        setCode: resolvedSet,
                         paperCode,
+                        setSymbol,
                         rawMarks,
                         maxMarks,
                         correct,
@@ -1496,7 +1675,8 @@
             const catRank = catSubs.filter(s => Number(s.rawMarks || 0) > rawMarks).length + 1;
 
             lastScoreReport = {
-                exam: activeExam, session: activeSession, paperCode, savedToHistory,
+                exam: activeExam, session: activeSession,
+                resolvedSet, wasAutoDetected, paperCode, setSymbol, savedToHistory,
                 totalQ, maxMarks, attempted, correct, wrong, markedE, blank, deleted,
                 posMark, negWrongUnit, negBlankUnit, posScore, delBonus, negWrong, negBlank, totalLost,
                 rawScore: rawMarks,
@@ -1513,7 +1693,7 @@
             document.getElementById('step2OmrEntrySection').classList.add('hidden');
             document.getElementById('step3ScoreCardSection').classList.remove('hidden');
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            showToast(savedToHistory ? 'Score Card तैयार और History में सेव हो गया!' : 'Quick OMR Score Card तैयार!');
+            showToast(wasAutoDetected ? `Auto-Detected: ${resolvedSet} (${paperCode} ${setSymbol})` : 'Score Card तैयार!');
         }
 
         function populateScoreCardView() {
@@ -1530,9 +1710,11 @@
             document.getElementById('scCategory').textContent = s.category;
             document.getElementById('scSaveStatus').textContent = r.savedToHistory ? 'Saved in History' : 'Quick Check (Not Saved)';
 
+            document.getElementById('scSetSymbolBig').textContent = r.setSymbol;
             document.getElementById('scPaperCodeBold').textContent = r.paperCode;
-            document.getElementById('scSetNameBig').textContent = s.setCode;
-            document.getElementById('scPaperCodePill').textContent = `Code: ${r.paperCode}`;
+            document.getElementById('scSetNameBig').textContent = r.resolvedSet;
+            document.getElementById('scPaperCodePill').textContent = `Code: ${r.paperCode} ${r.setSymbol}`;
+            document.getElementById('scAutoDetectedBadge').classList.toggle('hidden', !r.wasAutoDetected);
 
             document.getElementById('scRawMarksBig').textContent = r.rawScore.toFixed(4);
             document.getElementById('scMaxMarks').textContent = r.maxMarks;
@@ -1573,7 +1755,7 @@
             document.getElementById('calcDelVal').textContent = `+${r.delBonus.toFixed(4)}`;
             document.getElementById('calcFinalVal').textContent = r.rawScore.toFixed(4);
 
-            document.getElementById('omrCompTitle').textContent = `Your OMR and the Key | ${s.setCode} (${r.paperCode})`;
+            document.getElementById('omrCompTitle').textContent = `Your OMR and the Key | ${r.resolvedSet} (${r.paperCode} ${r.setSymbol})`;
             document.getElementById('sumRight').textContent = r.correct;
             document.getElementById('sumWrong').textContent = r.wrong;
             document.getElementById('sumE').textContent = r.markedE;
@@ -1654,10 +1836,14 @@
             const r = lastScoreReport;
             if (!r) return;
             const text =
-                `🏆 म्हारो एग्जाम (Mharo Exam) — ${r.exam.name}\n` +
-                `👤 Candidate: ${r.session.name} | Roll: ${r.session.rollNo}\n` +
-                `📄 ${r.session.shiftId} | ${r.session.setCode} (Code: ${r.paperCode})\n` +
-                `📊 Raw Marks: ${r.rawScore.toFixed(4)} / ${r.maxMarks}\n` +
+                `🏆 म्हारो एग्जाम (Mharo Exam) — ${r.exam.name}
+` +
+                `👤 Candidate: ${r.session.name} | Roll: ${r.session.rollNo}
+` +
+                `📄 ${r.session.shiftId} | ${r.resolvedSet} (Code: ${r.paperCode} ${r.setSymbol})
+` +
+                `📊 Raw Marks: ${r.rawScore.toFixed(4)} / ${r.maxMarks}
+` +
                 `✅ Right: ${r.correct} | ❌ Wrong: ${r.wrong} | 🔵 E: ${r.markedE}`;
             navigator.clipboard?.writeText(text).then(() => showToast('Score Card copied!'));
         }
@@ -1665,7 +1851,10 @@
         async function shareScoreCardSummary() {
             const r = lastScoreReport;
             if (!r) return;
-            const text = `🏆 *म्हारो एग्जाम (Mharo Exam)*\n📘 *${r.exam.name}*\n📄 *${r.session.shiftId} | ${r.session.setCode} (${r.paperCode})*\n📊 Raw Marks: *${r.rawScore.toFixed(4)} / ${r.maxMarks}*`;
+            const text = `🏆 *म्हारो एग्जाम (Mharo Exam)*
+📘 *${r.exam.name}*
+📄 *${r.session.shiftId} | ${r.resolvedSet} (${r.paperCode} ${r.setSymbol})*
+📊 Raw Marks: *${r.rawScore.toFixed(4)} / ${r.maxMarks}*`;
             if (navigator.share) {
                 try { await navigator.share({ title: 'म्हारो एग्जाम Score Card', text }); return; } catch (e) {}
             }
@@ -1738,7 +1927,7 @@
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
                             <b class="text-slate-900 text-sm block">${item.examName || item.examId}</b>
-                            <span class="text-slate-600 font-semibold">${item.shiftId} • ${item.setCode} (Code: ${item.paperCode}) • Right: ${item.correct}, Wrong: ${item.wrong}</span>
+                            <span class="text-slate-600 font-semibold">${item.shiftId} • ${item.setCode} (Code: ${item.paperCode} ${item.setSymbol || ''}) • Right: ${item.correct}, Wrong: ${item.wrong}</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="font-mono font-extrabold text-sm bg-purple-100 text-purple-900 px-3 py-1 rounded-xl">${Number(item.rawMarks || 0).toFixed(2)} / ${item.maxMarks}</span>
@@ -1810,7 +1999,7 @@
             document.getElementById('statHardestShift').textContent = hardestName;
         }
 
-        // ==================== OWNER ADMIN CMS (FULL EDITABLE) ====================
+        // ==================== OWNER ADMIN CMS (PER-EXAM, PER-SHIFT, PER-SET) ====================
         function openAdminCms() {
             document.getElementById('adminCmsModal').classList.remove('hidden');
             updateAuthUI();
@@ -1864,13 +2053,13 @@
             document.getElementById('cmsExamName').value = '';
             document.getElementById('cmsExamBoard').value = 'RSSB';
             document.getElementById('cmsExamDateRange').value = '15 Dec 2026';
-            document.getElementById('cmsTotalQ').value = 150;
+            document.getElementById('cmsTotalQ').value = 120;
             document.getElementById('cmsPosMark').value = 2;
             document.getElementById('cmsNegWrong').value = 0.6667;
-            document.getElementById('cmsNegBlank').value = 0;
-            document.getElementById('cmsMaxBlanks').value = 15;
+            document.getElementById('cmsNegBlank').value = 0.6667;
+            document.getElementById('cmsMaxBlanks').value = 12;
             document.getElementById('cmsQualPct').value = 40;
-            document.getElementById('cmsNumSets').value = 4;
+            document.getElementById('cmsNumSets').value = 12;
             tempEditorShifts = [
                 { id: 'Shift 1', name: 'Shift 1', date: '2026-12-15', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
                 { id: 'Shift 2', name: 'Shift 2', date: '2026-12-15', session: 'Evening Shift (3:00 PM - 6:00 PM)' }
@@ -1895,16 +2084,16 @@
                 name,
                 board,
                 dateRange,
-                totalQuestions: parseInt(document.getElementById('cmsTotalQ').value, 10) || 150,
+                totalQuestions: parseInt(document.getElementById('cmsTotalQ').value, 10) || 120,
                 posMark: parseFloat(document.getElementById('cmsPosMark').value) || 2,
                 negWrong: parseFloat(document.getElementById('cmsNegWrong').value) || 0,
                 negBlank: parseFloat(document.getElementById('cmsNegBlank').value) || 0,
-                maxBlanks: parseInt(document.getElementById('cmsMaxBlanks').value, 10) || 15,
+                maxBlanks: parseInt(document.getElementById('cmsMaxBlanks').value, 10) || 12,
                 qualPct: parseFloat(document.getElementById('cmsQualPct').value) || 40,
-                numSets: parseInt(document.getElementById('cmsNumSets').value, 10) || 4,
+                numSets: parseInt(document.getElementById('cmsNumSets').value, 10) || 12,
                 active: existing ? existing.active : true,
                 shifts: JSON.parse(JSON.stringify(tempEditorShifts)),
-                paperCodes: existing?.paperCodes || { 'Set 01': '101A', 'Set 02': '102B', 'Set 03': '103C', 'Set 04': '104D' },
+                shiftSetMeta: existing?.shiftSetMeta || {},
                 answerKeys: existing?.answerKeys || {},
                 updatedAt: serverTimestamp()
             };
@@ -1932,7 +2121,7 @@
             document.getElementById('cmsPosMark').value = ex.posMark;
             document.getElementById('cmsNegWrong').value = ex.negWrong ?? 0.6667;
             document.getElementById('cmsNegBlank').value = ex.negBlank ?? 0;
-            document.getElementById('cmsMaxBlanks').value = ex.maxBlanks ?? 15;
+            document.getElementById('cmsMaxBlanks').value = ex.maxBlanks ?? 12;
             document.getElementById('cmsQualPct').value = ex.qualPct;
             document.getElementById('cmsNumSets').value = ex.numSets;
             tempEditorShifts = JSON.parse(JSON.stringify(ex.shifts || [{ id: 'Shift 1', name: 'Shift 1', date: '2026-12-10', session: 'Morning Shift' }]));
@@ -1981,6 +2170,11 @@
             onCmsKeySelectionChange(true);
         }
 
+        function jumpToCmsSet(setName) {
+            document.getElementById('cmsKeySetSelect').value = setName;
+            onCmsKeySelectionChange(false);
+        }
+
         function onCmsKeySelectionChange(resetChildren) {
             const ex = examsList.find(e => e.id === document.getElementById('cmsKeyExamSelect').value) || examsList[0];
             const shiftSel = document.getElementById('cmsKeyShiftSelect');
@@ -1997,11 +2191,27 @@
 
             const shift = shiftSel.value || 'Shift 1';
             const setName = setSel.value || 'Set 01';
-            document.getElementById('cmsPaperCodeInput').value = getPaperCodeForSet(ex, setName);
+            const meta = getSetMeta(ex, shift, setName);
 
-            const keyArr = getAnswerKeyFor(ex, shift, setName);
+            document.getElementById('cmsPaperCodeInput').value = meta.code;
+            document.getElementById('cmsSetSymbolInput').value = meta.symbol;
+
+            const isSaved = hasSavedAnswerKey(ex, shift, setName);
+            const keyArr = isSaved ? ex.answerKeys[`${shift}_${setName}`] : [];
             document.getElementById('cmsAnswerKeyTextarea').value = keyArr.join(',');
-            document.getElementById('cmsKeyLenIndicator').textContent = `${keyArr.length} / ${ex.totalQuestions}`;
+            document.getElementById('cmsKeyLenIndicator').textContent = isSaved
+                ? `✅ Saved (${keyArr.length} / ${ex.totalQuestions})`
+                : `⚠️ Not Saved Yet (0 / ${ex.totalQuestions})`;
+
+            // Render overview chips for all sets in this shift
+            const numSets = Number(ex.numSets) || 12;
+            document.getElementById('cmsShiftSetsOverview').innerHTML = Array.from({ length: numSets }, (_, i) => {
+                const sN = `Set ${String(i + 1).padStart(2, '0')}`;
+                const m = getSetMeta(ex, shift, sN);
+                const saved = hasSavedAnswerKey(ex, shift, sN);
+                const activeChip = sN === setName ? 'ring-2 ring-purple-700' : '';
+                return `<button type="button" onclick="jumpToCmsSet('${sN}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${activeChip} ${saved ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-600'}">${saved ? '✅' : '⚪'} ${sN} (${m.code} ${m.symbol})</button>`;
+            }).join('');
         }
 
         async function savePaperCodeAndKey() {
@@ -2010,6 +2220,7 @@
             const shift = document.getElementById('cmsKeyShiftSelect').value;
             const setName = document.getElementById('cmsKeySetSelect').value;
             const newCode = document.getElementById('cmsPaperCodeInput').value.trim().toUpperCase();
+            const newSymbol = document.getElementById('cmsSetSymbolInput').value.trim() || '⇨';
             const rawText = document.getElementById('cmsAnswerKeyTextarea').value.trim().toUpperCase();
 
             const tokens = rawText.includes(',')
@@ -2020,17 +2231,20 @@
                 return showToast(`कुल ${ex.totalQuestions} उत्तर चाहिए, अभी ${tokens.length} हैं!`, true);
             }
 
-            if (newCode) {
-                if (!ex.paperCodes) ex.paperCodes = {};
-                ex.paperCodes[setName] = newCode;
-            }
+            if (!ex.shiftSetMeta) ex.shiftSetMeta = {};
+            ex.shiftSetMeta[`${shift}_${setName}`] = {
+                code: newCode || 'D347',
+                symbol: newSymbol
+            };
+
             if (!ex.answerKeys) ex.answerKeys = {};
             ex.answerKeys[`${shift}_${setName}`] = tokens;
 
             try {
                 await setDoc(doc(db, 'v2_exams', ex.id), { ...ex, updatedAt: serverTimestamp() });
                 await fetchCloudExams();
-                showToast(`${shift} • ${setName} (Code: ${newCode}) की Answer Key सेव हो गई!`);
+                onCmsKeySelectionChange(false);
+                showToast(`Saved: ${shift} • ${setName} (Code: ${newCode} ${newSymbol})`);
             } catch (err) {
                 showToast('Save error: ' + err.message, true);
             }
@@ -2055,7 +2269,7 @@
                     <div class="p-2.5 flex items-center justify-between gap-2 text-[11px]">
                         <div>
                             <span class="font-extrabold text-purple-800 mr-1">#${idx + 1}</span>
-                            <b>${s.name}</b> (${s.email}) • ${s.examName} • ${s.shiftId} (${s.setCode}/${s.paperCode})
+                            <b>${s.name}</b> (${s.email}) • ${s.examName} • ${s.shiftId} (${s.setCode}/${s.paperCode} ${s.setSymbol || ''})
                         </div>
                         <span class="font-mono font-extrabold text-emerald-700 shrink-0">${Number(s.rawMarks || 0).toFixed(2)}</span>
                     </div>
@@ -2067,14 +2281,15 @@
 
         Object.assign(window, {
             handleSecretLogoTap, switchMainTab, switchEntryMode, onQuickExamChange, onLoginExamChange,
+            renderInlineSetPicker, selectQuickVisualSet, selectLoginVisualSet,
             handleStudentEmailAuth, handleOwnerAdminLogin, handleFirebaseLogout,
             startQuickOmrSession, startLoggedInOmrSession, resetToHome,
-            openSetSelectorModal, closeSetSelectorModal, applyShiftAndSet,
+            openSetSelectorModal, renderModalSetCards, closeSetSelectorModal, applyShiftAndSet,
             tapEntryBubble, fillRemainingWithE, clearAllOMR, editOmrAnswers,
             calculateAndShowScoreCard, adjustOmrZoom, resetOmrZoom,
             copyScoreCardSummary, shareScoreCardSummary, downloadScoreCardPng, exportOmrHtml2Canvas,
             loadUserExamHistory, deleteHistoryItem, renderShiftAnalytics,
-            openAdminCms, closeAdminCms, switchCmsTab,
+            openAdminCms, closeAdminCms, switchCmsTab, jumpToCmsSet,
             updateTempShift, addShiftEditorRow, removeShiftEditorRow, resetExamEditorForm,
             saveExamFromCms, editExamInCms, toggleExamActive, deleteExamFromCms,
             onCmsKeySelectionChange, savePaperCodeAndKey, loadAdminSubmissionsList
