@@ -193,36 +193,28 @@
                         </button>
                     </div>
 
-                    <!-- MODE A: QUICK OMR CHECK (NO LOGIN, NO PERSONAL PROFILE SAVED) -->
+                    <!-- MODE A: QUICK OMR CHECK (CLEAN DROPDOWN FOR SET SELECTION, DEFAULT AUTO-DETECT) -->
                     <div id="quickModePanel" class="space-y-4">
                         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-emerald-900">
                             <i class="fa-solid fa-wand-magic-sparkles text-emerald-600 mt-0.5 text-sm"></i>
                             <div>
-                                <b>बिना लॉगिन तुरंत OMR जाँचें:</b> Paper Set चुनना अनिवार्य नहीं है—बाय-डिफ़ॉल्ट <b>Auto-Detect (Best Match)</b> चुना हुआ है, जो आपके OMR उत्तरों से सही सेट, कोड और सिंबल स्वतः पहचान लेगा।
+                                <b>बिना लॉगिन तुरंत OMR जाँचें:</b> Paper Set चुनना अनिवार्य नहीं है—ड्रॉपडाउन में बाय-डिफ़ॉल्ट <b>Auto-Detect (Best Match)</b> चुना हुआ है, जो आपके OMR उत्तरों से सही सेट, कोड और सिंबल स्वतः पहचान लेगा।
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">परीक्षा चुनें (Exam) *</label>
                                 <select id="quickExamSelect" onchange="onQuickExamChange()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-extrabold text-slate-900 bg-slate-50"></select>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">दिन व शिफ्ट चुनें (Day & Shift) *</label>
-                                <select id="quickShiftSelect" onchange="renderInlineSetPicker('quick')" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-bold text-slate-900 bg-slate-50"></select>
+                                <select id="quickShiftSelect" onchange="populateQuickSetDropdown()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-bold text-slate-900 bg-slate-50"></select>
                             </div>
-                        </div>
-
-                        <!-- Visual Set + QR + Paper Code + Symbol Selector (Default: Auto-Detect) -->
-                        <div class="bg-pink-50/60 border border-pink-200 rounded-2xl p-3.5 space-y-2.5">
-                            <div class="flex flex-wrap items-center justify-between gap-1">
-                                <div>
-                                    <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">Your Set (पेपर सेट, कोड व सिंबल — Optional)</h4>
-                                    <p class="text-[11px] text-slate-600">पुस्तिका पर छपा कोड व सिंबल चुनें या सीधे <b>Auto-Detect</b> पर रहने दें</p>
-                                </div>
-                                <span id="quickSelectedSetBadge" class="text-[11px] font-extrabold bg-purple-800 text-white px-2.5 py-1 rounded-full">✨ Auto-Detect (Default)</span>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">पेपर सेट, कोड व सिंबल (Optional)</label>
+                                <select id="quickSetDropdown" class="w-full px-3 py-2.5 rounded-xl border-2 border-purple-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-extrabold text-purple-950 bg-purple-50/40"></select>
                             </div>
-                            <div id="quickVisualSetGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-60 overflow-y-auto p-0.5"></div>
                         </div>
 
                         <p id="quickExamMetaLine" class="text-[11px] font-bold text-purple-700 px-1"></p>
@@ -259,38 +251,31 @@
                                 </div>
                                 <div>
                                     <label class="font-bold text-slate-700 block mb-1">दिन व शिफ्ट चुनें (Day & Shift) *</label>
-                                    <select id="loginShiftSelect" onchange="renderInlineSetPicker('login')" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                                    <select id="loginShiftSelect" onchange="populateLoginSetDropdown()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                                </div>
+                                <div>
+                                    <label class="font-bold text-slate-700 block mb-1">पेपर सेट, कोड व सिंबल (Optional)</label>
+                                    <select id="loginSetDropdown" class="w-full px-3 py-2.5 rounded-xl border border-purple-300 bg-purple-50/40 font-extrabold text-purple-950"></select>
                                 </div>
                                 <div>
                                     <label class="font-bold text-slate-700 block mb-1">आपका नाम (Score Card हेतु)</label>
                                     <input type="text" id="loginStudentName" placeholder="उदा. SATISH PANWAR" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold uppercase">
                                 </div>
-                                <div class="grid grid-cols-2 gap-2">
-                                    <div>
-                                        <label class="font-bold text-slate-700 block mb-1">रोल नंबर</label>
-                                        <input type="text" id="loginRollNo" placeholder="1324235" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold">
-                                    </div>
-                                    <div>
-                                        <label class="font-bold text-slate-700 block mb-1">श्रेणी</label>
-                                        <select id="loginCategory" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold">
-                                            <option value="OBC">OBC</option>
-                                            <option value="General">General</option>
-                                            <option value="EWS">EWS</option>
-                                            <option value="MBC">MBC</option>
-                                            <option value="SC">SC</option>
-                                            <option value="ST">ST</option>
-                                        </select>
-                                    </div>
+                                <div>
+                                    <label class="font-bold text-slate-700 block mb-1">रोल नंबर (Optional)</label>
+                                    <input type="text" id="loginRollNo" placeholder="1324235" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold">
                                 </div>
-                            </div>
-
-                            <!-- Visual Set Picker in Login Mode -->
-                            <div class="bg-white border border-emerald-200 rounded-2xl p-3 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-extrabold text-slate-800">Paper Set, Code & Symbol (Optional)</span>
-                                    <span id="loginSelectedSetBadge" class="text-[10px] font-extrabold bg-purple-800 text-white px-2.5 py-0.5 rounded-full">✨ Auto-Detect (Default)</span>
+                                <div>
+                                    <label class="font-bold text-slate-700 block mb-1">श्रेणी (Category)</label>
+                                    <select id="loginCategory" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold">
+                                        <option value="OBC">OBC</option>
+                                        <option value="General">General</option>
+                                        <option value="EWS">EWS</option>
+                                        <option value="MBC">MBC</option>
+                                        <option value="SC">SC</option>
+                                        <option value="ST">ST</option>
+                                    </select>
                                 </div>
-                                <div id="loginVisualSetGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-52 overflow-y-auto p-0.5"></div>
                             </div>
 
                             <button type="button" onclick="startLoggedInOmrSession()" class="w-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:opacity-95 text-white font-extrabold py-3.5 px-5 rounded-2xl shadow-md text-sm flex items-center justify-center gap-2">
@@ -706,26 +691,29 @@
 
     </main>
 
-    <!-- ==================== SET, PAPER CODE & SYMBOL SELECTOR MODAL ==================== -->
+    <!-- ==================== SET, PAPER CODE & SYMBOL DROPDOWN MODAL ==================== -->
     <div id="setSelectorModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl border border-purple-200">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-purple-200 space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Your Set (पेपर कोड व सिंबल चुनें)</h3>
-                    <p class="text-xs text-slate-500">पुस्तिका पर छपा कोड व सिंबल चुनें या Auto-Detect चुनें</p>
+                    <h3 class="text-base font-extrabold text-slate-900">Change Shift / Paper Set</h3>
+                    <p class="text-xs text-slate-500">ड्रॉपडाउन से शिफ्ट व सेट चुनें (या Auto-Detect रखें)</p>
                 </div>
                 <button onclick="closeSetSelectorModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <div class="mt-3 space-y-3">
+            <div class="space-y-3">
                 <div>
                     <label class="text-xs font-bold text-slate-600 block mb-1">Exam Shift</label>
-                    <select id="modalShiftSelect" onchange="renderModalSetCards()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"></select>
+                    <select id="modalShiftSelect" onchange="populateModalSetDropdown()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"></select>
                 </div>
                 <div>
-                    <label class="text-xs font-bold text-slate-600 block mb-1.5">Paper Set, Booklet Code & Symbol</label>
-                    <div id="modalSetGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-72 overflow-y-auto p-1"></div>
+                    <label class="text-xs font-bold text-slate-600 block mb-1">Paper Set, Booklet Code & Symbol</label>
+                    <select id="modalSetDropdown" class="w-full px-3 py-2.5 rounded-xl border-2 border-purple-300 font-extrabold text-xs bg-purple-50/40 text-purple-950"></select>
                 </div>
+                <button type="button" onclick="applyModalShiftAndSet()" class="w-full bg-purple-800 hover:bg-purple-900 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
+                    Apply Selection
+                </button>
             </div>
         </div>
     </div>
@@ -876,12 +864,6 @@
                             </div>
                         </div>
 
-                        <!-- Status Pills of All 12 Sets in Selected Shift -->
-                        <div class="bg-white p-2.5 rounded-xl border border-slate-200">
-                            <span class="text-[10px] font-extrabold text-slate-500 uppercase block mb-1.5">इस Shift के सभी Sets (टैप करके चुनें या एडिट करें):</span>
-                            <div id="cmsShiftSetsOverview" class="flex flex-wrap gap-1.5"></div>
-                        </div>
-
                         <!-- Paper Code + Symbol Editor for Selected Exam -> Shift -> Set -->
                         <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-2.5">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -990,7 +972,7 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        const LOCAL_EXAMS_CACHE_KEY = 'mharo_exam_v2_exams_cache_v4';
+        const LOCAL_EXAMS_CACHE_KEY = 'mharo_exam_v2_exams_cache_v5';
         const DEFAULT_SYMBOLS = ['⇨', '△', '⚙', '■', '◎', '❖', '✥', '↱', '★', '÷', '♥', '✚', '☀', '♣', '♠', '◆'];
 
         const DEFAULT_EXAMS = [
@@ -1023,8 +1005,6 @@
         let examsList = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
         let activeExam = examsList[0];
         let currentAuthUser = null;
-        let selectedQuickSet = 'AUTO';
-        let selectedLoginSet = 'AUTO';
         let activeSession = null;
         let userOmrAnswers = [];
         let lastScoreReport = null;
@@ -1243,6 +1223,29 @@
             document.getElementById('modeTabLogin').className = !isQuick ? activeBtn : idleBtn;
         }
 
+        function buildSetDropdownOptionsHtml(exam, shiftId, selectedVal = 'AUTO') {
+            let html = `<option value="AUTO" ${selectedVal === 'AUTO' ? 'selected' : ''}>✨ Auto-Detect (Best Match — Default)</option>`;
+            const numSets = Number(exam.numSets) || 12;
+            for (let i = 1; i <= numSets; i++) {
+                const sName = `Set ${String(i).padStart(2, '0')}`;
+                const meta = getSetMeta(exam, shiftId, sName);
+                html += `<option value="${sName}" ${selectedVal === sName ? 'selected' : ''}>${sName} • Code: ${meta.code} (${meta.symbol})</option>`;
+            }
+            return html;
+        }
+
+        function populateQuickSetDropdown() {
+            const ex = examsList.find(e => e.id === document.getElementById('quickExamSelect').value) || examsList[0];
+            const shiftId = document.getElementById('quickShiftSelect').value || (ex.shifts?.[0]?.name || 'Shift 1');
+            document.getElementById('quickSetDropdown').innerHTML = buildSetDropdownOptionsHtml(ex, shiftId, 'AUTO');
+        }
+
+        function populateLoginSetDropdown() {
+            const ex = examsList.find(e => e.id === document.getElementById('loginExamSelect').value) || examsList[0];
+            const shiftId = document.getElementById('loginShiftSelect').value || (ex.shifts?.[0]?.name || 'Shift 1');
+            document.getElementById('loginSetDropdown').innerHTML = buildSetDropdownOptionsHtml(ex, shiftId, 'AUTO');
+        }
+
         function populateAllExamDropdowns() {
             const visibleExams = examsList.filter(e => e.active);
             const list = visibleExams.length ? visibleExams : examsList;
@@ -1261,81 +1264,18 @@
             const id = document.getElementById('quickExamSelect').value;
             const ex = examsList.find(e => e.id === id) || examsList[0];
             activeExam = ex;
-            selectedQuickSet = 'AUTO';
             const shifts = ex.shifts || [{ name: 'Shift 1', date: '', session: 'Morning Shift' }];
             document.getElementById('quickShiftSelect').innerHTML = shifts.map(s => `<option value="${s.name}">${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`).join('');
             document.getElementById('quickExamMetaLine').textContent = `📅 ${ex.dateRange || 'Scheduled'}  •  ${ex.totalQuestions} Questions  •  +${ex.posMark} / -${ex.negWrong}`;
-            renderInlineSetPicker('quick');
+            populateQuickSetDropdown();
         }
 
         function onLoginExamChange() {
             const id = document.getElementById('loginExamSelect').value;
             const ex = examsList.find(e => e.id === id) || examsList[0];
-            selectedLoginSet = 'AUTO';
             const shifts = ex.shifts || [{ name: 'Shift 1', date: '', session: 'Morning Shift' }];
             document.getElementById('loginShiftSelect').innerHTML = shifts.map(s => `<option value="${s.name}">${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`).join('');
-            renderInlineSetPicker('login');
-        }
-
-        function buildSetCardsHtml(exam, shiftId, selectedVal, clickHandlerName) {
-            const isAuto = selectedVal === 'AUTO';
-            let html = `
-            <button type="button" onclick="${clickHandlerName}('AUTO')" class="p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center justify-center min-h-[96px] ${isAuto ? 'bg-purple-50 border-purple-700 shadow-sm' : 'bg-white hover:bg-purple-50/40 border-slate-200'}">
-                <span class="text-purple-700 text-lg mb-1">✦</span>
-                <span class="text-[11px] font-extrabold text-slate-900 leading-tight">Let website find my set</span>
-                <span class="text-[10px] font-bold text-purple-700 mt-0.5">auto-detect (best)</span>
-            </button>`;
-
-            const numSets = Number(exam.numSets) || 12;
-            for (let i = 1; i <= numSets; i++) {
-                const sName = `Set ${String(i).padStart(2, '0')}`;
-                const meta = getSetMeta(exam, shiftId, sName);
-                const isSelected = selectedVal === sName;
-                html += `
-                <button type="button" onclick="${clickHandlerName}('${sName}')" class="p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center justify-between min-h-[96px] ${isSelected ? 'bg-purple-50 border-purple-700 shadow-sm' : 'bg-white hover:bg-slate-50 border-slate-200'}">
-                    <div class="flex items-center justify-center gap-2 mt-0.5">
-                        <svg class="w-6 h-6 text-slate-900" viewBox="0 0 36 36" fill="currentColor">
-                            <rect x="2" y="2" width="10" height="10" rx="1"/><rect x="4" y="4" width="6" height="6" fill="white"/><rect x="5.5" y="5.5" width="3" height="3"/>
-                            <rect x="24" y="2" width="10" height="10" rx="1"/><rect x="26" y="4" width="6" height="6" fill="white"/><rect x="27.5" y="5.5" width="3" height="3"/>
-                            <rect x="2" y="24" width="10" height="10" rx="1"/><rect x="4" y="26" width="6" height="6" fill="white"/><rect x="5.5" y="27.5" width="3" height="3"/>
-                            <rect x="15" y="14" width="6" height="6"/><rect x="24" y="24" width="8" height="8"/>
-                        </svg>
-                        <span class="text-lg font-extrabold text-slate-900 leading-none">${meta.symbol}</span>
-                    </div>
-                    <span class="font-mono font-extrabold text-xs text-slate-900 tracking-wide mt-1">${meta.code}</span>
-                    <span class="text-[11px] font-bold ${isSelected ? 'text-purple-800' : 'text-slate-500'}">${sName}</span>
-                </button>`;
-            }
-            return html;
-        }
-
-        function renderInlineSetPicker(mode) {
-            if (mode === 'quick') {
-                const ex = examsList.find(e => e.id === document.getElementById('quickExamSelect').value) || examsList[0];
-                const shiftId = document.getElementById('quickShiftSelect').value || (ex.shifts?.[0]?.name || 'Shift 1');
-                document.getElementById('quickVisualSetGrid').innerHTML = buildSetCardsHtml(ex, shiftId, selectedQuickSet, 'selectQuickVisualSet');
-                const meta = selectedQuickSet === 'AUTO' ? null : getSetMeta(ex, shiftId, selectedQuickSet);
-                document.getElementById('quickSelectedSetBadge').textContent = selectedQuickSet === 'AUTO'
-                    ? '✨ Auto-Detect (Default)'
-                    : `${selectedQuickSet} • ${meta.code} ${meta.symbol}`;
-            } else {
-                const ex = examsList.find(e => e.id === document.getElementById('loginExamSelect').value) || examsList[0];
-                const shiftId = document.getElementById('loginShiftSelect').value || (ex.shifts?.[0]?.name || 'Shift 1');
-                document.getElementById('loginVisualSetGrid').innerHTML = buildSetCardsHtml(ex, shiftId, selectedLoginSet, 'selectLoginVisualSet');
-                const meta = selectedLoginSet === 'AUTO' ? null : getSetMeta(ex, shiftId, selectedLoginSet);
-                document.getElementById('loginSelectedSetBadge').textContent = selectedLoginSet === 'AUTO'
-                    ? '✨ Auto-Detect (Default)'
-                    : `${selectedLoginSet} • ${meta.code} ${meta.symbol}`;
-            }
-        }
-
-        function selectQuickVisualSet(val) {
-            selectedQuickSet = val;
-            renderInlineSetPicker('quick');
-        }
-        function selectLoginVisualSet(val) {
-            selectedLoginSet = val;
-            renderInlineSetPicker('login');
+            populateLoginSetDropdown();
         }
 
         // ==================== AUTHENTICATION (STUDENT & OWNER) ====================
@@ -1384,12 +1324,13 @@
         function startQuickOmrSession() {
             const exId = document.getElementById('quickExamSelect').value;
             activeExam = examsList.find(e => e.id === exId) || examsList[0];
+            const chosenSet = document.getElementById('quickSetDropdown').value || 'AUTO';
             activeSession = {
                 mode: 'quick',
                 examId: activeExam.id,
                 shiftId: document.getElementById('quickShiftSelect').value,
-                setCode: selectedQuickSet || 'AUTO',
-                isAutoSet: (selectedQuickSet || 'AUTO') === 'AUTO',
+                setCode: chosenSet,
+                isAutoSet: chosenSet === 'AUTO',
                 name: 'QUICK OMR CHECK',
                 rollNo: 'GUEST',
                 category: 'General'
@@ -1402,12 +1343,13 @@
             const exId = document.getElementById('loginExamSelect').value;
             activeExam = examsList.find(e => e.id === exId) || examsList[0];
             const typedName = document.getElementById('loginStudentName').value.trim().toUpperCase();
+            const chosenSet = document.getElementById('loginSetDropdown').value || 'AUTO';
             activeSession = {
                 mode: 'login',
                 examId: activeExam.id,
                 shiftId: document.getElementById('loginShiftSelect').value,
-                setCode: selectedLoginSet || 'AUTO',
-                isAutoSet: (selectedLoginSet || 'AUTO') === 'AUTO',
+                setCode: chosenSet,
+                isAutoSet: chosenSet === 'AUTO',
                 name: typedName || currentAuthUser.email.split('@')[0].toUpperCase(),
                 rollNo: document.getElementById('loginRollNo').value.trim() || '—',
                 category: document.getElementById('loginCategory').value
@@ -1470,26 +1412,27 @@
             document.getElementById('step3ScoreCardSection').classList.add('hidden');
         }
 
-        // ==================== SET & SHIFT MODAL ====================
+        // ==================== SET & SHIFT DROPDOWN MODAL ====================
         function openSetSelectorModal() {
             if (!activeSession || !activeExam) return;
             const shiftSel = document.getElementById('modalShiftSelect');
             const shifts = activeExam.shifts || [];
             shiftSel.innerHTML = shifts.map(s => `<option value="${s.name}" ${s.name === activeSession.shiftId ? 'selected' : ''}>${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`).join('');
-            renderModalSetCards();
+            populateModalSetDropdown();
             document.getElementById('setSelectorModal').classList.remove('hidden');
         }
 
-        function renderModalSetCards() {
+        function populateModalSetDropdown() {
             const shiftId = document.getElementById('modalShiftSelect').value || activeSession.shiftId;
-            document.getElementById('modalSetGrid').innerHTML = buildSetCardsHtml(activeExam, shiftId, activeSession.setCode, 'applyShiftAndSet');
+            document.getElementById('modalSetDropdown').innerHTML = buildSetDropdownOptionsHtml(activeExam, shiftId, activeSession.setCode || 'AUTO');
         }
 
         function closeSetSelectorModal() {
             document.getElementById('setSelectorModal').classList.add('hidden');
         }
 
-        function applyShiftAndSet(setName) {
+        function applyModalShiftAndSet() {
+            const setName = document.getElementById('modalSetDropdown').value || 'AUTO';
             activeSession.shiftId = document.getElementById('modalShiftSelect').value;
             activeSession.setCode = setName;
             activeSession.isAutoSet = (setName === 'AUTO');
@@ -2216,16 +2159,10 @@
             onCmsKeySelectionChange(true);
         }
 
-        function jumpToCmsSet(setName) {
-            document.getElementById('cmsKeySetSelect').value = setName;
-            onCmsKeySelectionChange(false);
-        }
-
         function parseAnswerTokens(rawText) {
             const upper = (rawText || '').trim().toUpperCase();
             if (!upper) return [];
-            if (upper.includes(',') || upper.includes(' ') || upper.includes('
-')) {
+            if (upper.includes(',') || upper.includes(' ') || upper.includes('\n')) {
                 return upper.split(/[\s,]+/).map(t => t.trim()).filter(Boolean);
             }
             return upper.replace(/[^ABCDE]/g, '').split('');
@@ -2299,7 +2236,18 @@
                 shiftSel.innerHTML = shifts.map(s => `<option value="${s.name}">${s.name}${s.date ? ' (' + formatDisplayDate(s.date) + ')' : ''}</option>`).join('');
                 setSel.innerHTML = Array.from({ length: ex.numSets }, (_, i) => {
                     const s = `Set ${String(i + 1).padStart(2, '0')}`;
-                    return `<option value="${s}">${s}</option>`;
+                    const m = getSetMeta(ex, shifts[0]?.name || 'Shift 1', s);
+                    const saved = hasSavedAnswerKey(ex, shifts[0]?.name || 'Shift 1', s);
+                    return `<option value="${s}">${saved ? '✅' : '⚪'} ${s} (${m.code} ${m.symbol})</option>`;
+                }).join('');
+            } else {
+                const curSet = setSel.value || 'Set 01';
+                const curShift = shiftSel.value || (ex.shifts?.[0]?.name || 'Shift 1');
+                setSel.innerHTML = Array.from({ length: ex.numSets }, (_, i) => {
+                    const s = `Set ${String(i + 1).padStart(2, '0')}`;
+                    const m = getSetMeta(ex, curShift, s);
+                    const saved = hasSavedAnswerKey(ex, curShift, s);
+                    return `<option value="${s}" ${s === curSet ? 'selected' : ''}>${saved ? '✅' : '⚪'} ${s} (${m.code} ${m.symbol})</option>`;
                 }).join('');
             }
 
@@ -2316,15 +2264,6 @@
             document.getElementById('cmsAnswerKeyTextarea').value = cmsWorkingKeyArray.join(',');
             updateCmsKeyCountBadge(totalQ);
             renderVisualKeyBubblesGrid(totalQ);
-
-            const numSets = Number(ex.numSets) || 12;
-            document.getElementById('cmsShiftSetsOverview').innerHTML = Array.from({ length: numSets }, (_, i) => {
-                const sN = `Set ${String(i + 1).padStart(2, '0')}`;
-                const m = getSetMeta(ex, shift, sN);
-                const saved = hasSavedAnswerKey(ex, shift, sN);
-                const activeChip = sN === setName ? 'ring-2 ring-purple-700' : '';
-                return `<button type="button" onclick="jumpToCmsSet('${sN}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${activeChip} ${saved ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-600'}">${saved ? '✅' : '⚪'} ${sN} (${m.code} ${m.symbol})</button>`;
-            }).join('');
         }
 
         async function clearCurrentSetAnswerKey() {
@@ -2369,7 +2308,6 @@
             const tokens = parseAnswerTokens(document.getElementById('cmsAnswerKeyTextarea').value);
             const totalQ = Number(ex.totalQuestions);
 
-            // Allow saving Paper Code & Symbol even if Answer Key is intentionally left empty (0 tokens)
             if (tokens.length > 0 && tokens.length !== totalQ) {
                 return showToast(`कुल ${totalQ} उत्तर चाहिए, अभी ${tokens.length} हैं! (या साफ़ करने के लिए Clear Key दबाएं)`, true);
             }
@@ -2430,15 +2368,15 @@
 
         Object.assign(window, {
             handleSecretLogoTap, switchMainTab, switchEntryMode, onQuickExamChange, onLoginExamChange,
-            renderInlineSetPicker, selectQuickVisualSet, selectLoginVisualSet,
+            populateQuickSetDropdown, populateLoginSetDropdown,
             handleStudentEmailAuth, handleOwnerAdminLogin, handleFirebaseLogout,
             startQuickOmrSession, startLoggedInOmrSession, resetToHome,
-            openSetSelectorModal, renderModalSetCards, closeSetSelectorModal, applyShiftAndSet,
+            openSetSelectorModal, populateModalSetDropdown, closeSetSelectorModal, applyModalShiftAndSet,
             tapEntryBubble, fillRemainingWithE, clearAllOMR, editOmrAnswers,
             calculateAndShowScoreCard, adjustOmrZoom, resetOmrZoom,
             copyScoreCardSummary, shareScoreCardSummary, downloadScoreCardPng, exportOmrHtml2Canvas,
             loadUserExamHistory, deleteHistoryItem, renderShiftAnalytics,
-            openAdminCms, closeAdminCms, switchCmsTab, jumpToCmsSet,
+            openAdminCms, closeAdminCms, switchCmsTab,
             updateTempShift, addFullDayTwoShifts, addShiftEditorRow, removeShiftEditorRow, resetExamEditorForm,
             saveExamFromCms, editExamInCms, toggleExamActive, deleteExamFromCms,
             onCmsKeySelectionChange, onCmsTextareaLiveEdit, setSingleQuestionKey,
