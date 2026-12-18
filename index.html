@@ -751,7 +751,7 @@
                     </div>
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-slate-900">म्हारो एग्जाम — Owner Admin CMS</h3>
-                        <p class="text-[11px] text-slate-500">Date-Isolated Shifts (2 Shifts/Day × 12 Sets) • Full Editable Answer Keys</p>
+                        <p class="text-[11px] text-slate-500">CET 10+2 & Graduation Ready • Visual Symbol Picker • Date-Isolated Shifts</p>
                     </div>
                 </div>
                 <button onclick="closeAdminCms()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center">
@@ -786,23 +786,28 @@
                 </div>
 
                 <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-extrabold">
-                    <button onclick="switchCmsTab('exams')" id="cmsTabBtnExams" class="py-2 px-3 rounded-xl bg-purple-800 text-white">1. Exams & Day Shifts</button>
-                    <button onclick="switchCmsTab('keys')" id="cmsTabBtnKeys" class="py-2 px-3 rounded-xl text-slate-700">2. Set Code, Symbol & Key</button>
+                    <button onclick="switchCmsTab('exams')" id="cmsTabBtnExams" class="py-2 px-3 rounded-xl bg-purple-800 text-white">1. Exams & Shifts</button>
+                    <button onclick="switchCmsTab('keys')" id="cmsTabBtnKeys" class="py-2 px-3 rounded-xl text-slate-700">2. Codes, Symbols & Keys</button>
                     <button onclick="switchCmsTab('submissions')" id="cmsTabBtnSubmissions" class="py-2 px-3 rounded-xl text-slate-700">3. Saved Results</button>
                 </div>
 
                 <!-- TAB 1: EXAMS & DAY-BY-DAY SHIFTS CMS -->
                 <div id="cmsPanelExams" class="space-y-4">
                     <div class="bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-purple-900">Create / Edit Exam & Day-by-Day Shifts</h4>
-                            <button type="button" onclick="resetExamEditorForm()" class="text-[11px] font-bold text-purple-700 underline">+ New Blank Exam</button>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-purple-900">Create / Edit Exam & Shifts</h4>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="applyCetGraduationPreset()" class="text-[11px] font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-lg border border-amber-300">
+                                    ⚡ CET Graduation (16–18 Jan, 5 Shifts)
+                                </button>
+                                <button type="button" onclick="resetExamEditorForm()" class="text-[11px] font-bold text-purple-700 underline px-1">+ New Blank</button>
+                            </div>
                         </div>
                         <input type="hidden" id="editExamId">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                             <div class="sm:col-span-2">
                                 <label class="font-bold text-slate-600 block mb-1">Exam Name *</label>
-                                <input type="text" id="cmsExamName" placeholder="e.g., Rajasthan CET 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <input type="text" id="cmsExamName" placeholder="e.g., CET Graduation Level 2027" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
                             </div>
                             <div>
                                 <label class="font-bold text-slate-600 block mb-1">Conducting Board *</label>
@@ -810,7 +815,7 @@
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="font-bold text-slate-600 block mb-1">Exam Date / Range *</label>
-                                <input type="text" id="cmsExamDateRange" placeholder="e.g., 01 Dec 2026 – 03 Dec 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <input type="text" id="cmsExamDateRange" placeholder="e.g., 16 Jan 2027 – 18 Jan 2027" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
                             </div>
                             <div>
                                 <label class="font-bold text-slate-600 block mb-1">Total Questions *</label>
@@ -846,12 +851,12 @@
                         <div class="bg-white p-3 rounded-2xl border border-purple-200 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <h5 class="text-xs font-extrabold text-purple-900">Day-by-Day Shifts (2 Shifts per Day × 12 Sets)</h5>
-                                    <p class="text-[10px] text-slate-500">हर तारीख की Morning और Evening Shift की Key पूरी तरह अलग-अलग सेव होगी</p>
+                                    <h5 class="text-xs font-extrabold text-purple-900">Shifts, Dates & Official Times</h5>
+                                    <p class="text-[10px] text-slate-500">हर तारीख व Shift की Answer Key, Code और Symbol पूरी तरह अलग-अलग सेव होंगे</p>
                                 </div>
                                 <div class="flex items-center gap-1.5">
                                     <button type="button" onclick="addFullDayTwoShifts()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] px-3 py-1.5 rounded-xl transition">
-                                        + Add Full Day (Morning + Evening)
+                                        + Full Day (2 Shifts)
                                     </button>
                                     <button type="button" onclick="addShiftEditorRow()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 font-extrabold text-[11px] px-2.5 py-1.5 rounded-xl transition">
                                         + 1 Shift
@@ -878,53 +883,60 @@
                                 <select id="cmsKeyExamSelect" onchange="onCmsKeySelectionChange(true)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
                             </div>
                             <div>
-                                <label class="font-bold text-slate-600 block mb-1">2. Day & Shift चुनें</label>
+                                <label class="font-bold text-slate-600 block mb-1">2. Day, Date & Shift चुनें</label>
                                 <select id="cmsKeyShiftSelect" onchange="onCmsKeySelectionChange(false)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
                             </div>
                             <div>
-                                <label class="font-bold text-slate-600 block mb-1">3. Paper Set (01 - 12) चुनें</label>
+                                <label class="font-bold text-slate-600 block mb-1">3. Paper Set चुनें</label>
                                 <select id="cmsKeySetSelect" onchange="onCmsKeySelectionChange(false)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                            </div>
+                        </div>
+
+                        <!-- Quick Set Status Chips (Tap any chip to jump directly to that Set) -->
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-[10px] font-extrabold text-slate-500 uppercase">इस Shift के सभी Sets (टैप करके चुनें):</span>
+                                <span id="cmsSavedCountChip" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0 / 12 Saved</span>
+                            </div>
+                            <div id="cmsSetChipsGrid" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+
+                        <!-- Paper Code + Apply to All + Visual Symbol Picker -->
+                        <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-[11px] font-extrabold text-purple-900 block mb-1">Paper Code (इस तारीख व Shift का कोड)</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" id="cmsPaperCodeInput" maxlength="12" placeholder="उदा. D347" class="flex-1 px-3 py-2 rounded-lg border-2 border-purple-300 font-mono font-extrabold uppercase text-sm">
+                                        <button type="button" onclick="applyCodeToAllSetsInShift()" title="Apply same Paper Code to all sets in this shift" class="bg-purple-100 hover:bg-purple-200 text-purple-900 font-extrabold text-[10px] px-2.5 rounded-lg shrink-0 border border-purple-300">
+                                            All Sets में<br>Apply करें
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-extrabold text-purple-900 block mb-1">Selected Booklet Symbol (कस्टम टाइप भी कर सकते हैं)</label>
+                                    <div class="flex gap-2 items-center">
+                                        <input type="text" id="cmsSetSymbolInput" maxlength="6" placeholder="⇨" class="w-20 px-3 py-2 rounded-lg border-2 border-purple-300 text-center font-extrabold text-xl">
+                                        <button type="button" onclick="toggleSymbolPickerDrawer()" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-extrabold py-2.5 px-3 rounded-lg text-xs">
+                                            <i class="fa-solid fa-icons mr-1"></i> Symbol Picker खोलें / बंद करें
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Collapsible Visual Categorized Symbol Picker (ALL RSSB CET 2026 Shifts 1–6 + Extra Symbols for Upcoming Exams) -->
+                            <div id="cmsSymbolPickerDrawer" class="bg-slate-50 border border-indigo-200 rounded-xl p-2.5 space-y-2.5">
+                                <div class="text-[10px] font-bold text-slate-600 flex items-center justify-between">
+                                    <span>किसी भी सिंबल पर टैप करके चुनें (Shift 1–6 + Extra CET Graduation Symbols)</span>
+                                    <button type="button" onclick="toggleSymbolPickerDrawer()" class="text-rose-600 font-extrabold">बंद करें ✕</button>
+                                </div>
+                                <div id="cmsSymbolCategoriesContainer" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
                             </div>
                         </div>
 
                         <!-- Active Shift Isolation Indicator -->
                         <div id="cmsActiveShiftIsolationPill" class="bg-purple-50 border border-purple-200 rounded-xl px-3 py-1.5 text-[11px] font-bold text-purple-900">
                             Editing Isolated Shift Slot
-                        </div>
-
-                        <!-- Paper Code + Symbol Editor for Selected Exam -> Shift -> Set -->
-                        <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-2.5">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="text-[11px] font-extrabold text-purple-900 block mb-1">Paper Code (इस तारीख व Shift का कोड)</label>
-                                    <input type="text" id="cmsPaperCodeInput" maxlength="12" placeholder="उदा. D347" class="w-full px-3 py-2 rounded-lg border-2 border-purple-300 font-mono font-extrabold uppercase text-sm">
-                                </div>
-                                <div>
-                                    <label class="text-[11px] font-extrabold text-purple-900 block mb-1">Booklet Symbol (इस तारीख व Shift का चिह्न)</label>
-                                    <div class="flex gap-2">
-                                        <input type="text" id="cmsSetSymbolInput" maxlength="4" placeholder="⇨" class="w-20 px-3 py-2 rounded-lg border-2 border-purple-300 text-center font-extrabold text-lg">
-                                        <select onchange="if(this.value) document.getElementById('cmsSetSymbolInput').value=this.value" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50 font-bold text-xs">
-                                            <option value="">-- Quick Symbol चुनें --</option>
-                                            <option value="⇨">⇨ (Right Arrow)</option>
-                                            <option value="△">△ (Triangle)</option>
-                                            <option value="⚙">⚙ (Gear / Chakra)</option>
-                                            <option value="■">■ (Filled Square)</option>
-                                            <option value="◎">◎ (Double Circle)</option>
-                                            <option value="❖">❖ (Diamond Flower)</option>
-                                            <option value="✥">✥ (Four Cross)</option>
-                                            <option value="↱">↱ (Turn Arrow)</option>
-                                            <option value="★">★ (Filled Star)</option>
-                                            <option value="÷">÷ (Division Sign)</option>
-                                            <option value="♥">♥ (Heart)</option>
-                                            <option value="✚">✚ (Plus Cross)</option>
-                                            <option value="☀">☀ (Sun)</option>
-                                            <option value="♣">♣ (Club)</option>
-                                            <option value="♠">♠ (Spade)</option>
-                                            <option value="◆">◆ (Diamond)</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
 
                         <!-- Editable Official Answer Key (Bulk Text + Clear/Reset + Question-by-Question Editor) -->
@@ -1000,13 +1012,67 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        const LOCAL_EXAMS_CACHE_KEY = 'mharo_exam_v2_exams_cache_v6';
-        const DEFAULT_SYMBOLS = ['⇨', '△', '⚙', '■', '◎', '❖', '✥', '↱', '★', '÷', '♥', '✚', '☀', '♣', '♠', '◆'];
+        const LOCAL_EXAMS_CACHE_KEY = 'mharo_exam_v2_exams_cache_v7';
+
+        // CATEGORIZED VISUAL SYMBOL LIBRARY (Carefully mapped from all 6 RSSB CET 10+2 screenshots + Extra for CET Graduation)
+        const SYMBOL_CATEGORIES = [
+            {
+                title: 'Shift 1 (01 Dec • 10:00–12:30 • D347)',
+                symbols: ['⇨', '△', '☸', '■', '◎', '❖', '⌘', '↱', '★', '÷', '♥', '✚']
+            },
+            {
+                title: 'Shift 2 (01 Dec • 03:00–05:30 • 601P)',
+                symbols: ['▲', '▼', '△', '▽', '◀', '▶', '◁', '▷', '◣', '◢', '◤', '⇨']
+            },
+            {
+                title: 'Shift 3 (02 Dec • 10:00–12:30 • 56Z)',
+                symbols: ['☑', '✎', '◉', '♣', '◈', '✂', '⊘', '※', '回', '❧', '☒', '✏']
+            },
+            {
+                title: 'Shift 4 (02 Dec • 03:00–05:30 • K1K2)',
+                symbols: ['⇦', '⇨', '←', '→', '↑', '↓', '↖', '↗', '↙', '↘', '↔', '↕']
+            },
+            {
+                title: 'Shift 5 (03 Dec • 10:00–12:30 • X16Y)',
+                symbols: ['✌', '◬', '┼', '☜', '☺', '☛', '✉', '⌛', '✋', '℧', '✍', '✟']
+            },
+            {
+                title: 'Shift 6 (03 Dec • 03:00–05:30 • 9KK)',
+                symbols: ['〰', '❋', '✣', '◆', '☘', '✴', '✿', '✪', '❥', '❀', '✤', '✈']
+            },
+            {
+                title: 'Extra Symbols (For CET Graduation 16–18 Jan & Future Exams)',
+                symbols: ['☀', '☾', '♠', '♦', '●', '○', '□', '◇', '☆', '⚑', '⚐', '⬟', '⬡', '⊕', '⊗', '⊙', '⊞', '⊠', '⟁', '⟐', '♪', '♫', '⚡', '❄', '☂', '⚓', '⚖', '⚙', '⚿', '🔔', '🏆', '📚', '🔑', '🧩', '🔺', '🔻', '🔶', '🔷', '🟢', '🟣', '🟡', '🔴']
+            }
+        ];
+
+        const DEFAULT_SYMBOLS = ['⇨', '△', '☸', '■', '◎', '❖', '⌘', '↱', '★', '÷', '♥', '✚'];
+
+        // Pre-built exact metadata for CET 10+2 2026 (all 6 shifts × 12 sets)
+        function buildDefaultCet102Meta() {
+            const shiftMap = [
+                { key: '2026-12-01__s1', name: 'Shift 1 (Morning)', date: '2026-12-01', code: 'D347', syms: ['⇨', '△', '☸', '■', '◎', '❖', '⌘', '↱', '★', '÷', '♥', '✚'] },
+                { key: '2026-12-01__s2', name: 'Shift 2 (Evening)', date: '2026-12-01', code: '601P', syms: ['▲', '▼', '△', '▽', '◀', '▶', '◁', '▷', '◣', '◢', '◤', '⇨'] },
+                { key: '2026-12-02__s3', name: 'Shift 3 (Morning)', date: '2026-12-02', code: '56Z', syms: ['☑', '✎', '◉', '♣', '◈', '✂', '⊘', '※', '回', '❧', '☒', '✏'] },
+                { key: '2026-12-02__s4', name: 'Shift 4 (Evening)', date: '2026-12-02', code: 'K1K2', syms: ['⇦', '⇨', '←', '→', '↑', '↓', '↖', '↗', '↙', '↘', '↔', '↕'] },
+                { key: '2026-12-03__s5', name: 'Shift 5 (Morning)', date: '2026-12-03', code: 'X16Y', syms: ['✌', '◬', '┼', '☜', '☺', '☛', '✉', '⌛', '✋', '℧', '✍', '✟'] },
+                { key: '2026-12-03__s6', name: 'Shift 6 (Evening)', date: '2026-12-03', code: '9KK', syms: ['〰', '❋', '✣', '◆', '☘', '✴', '✿', '✪', '❥', '❀', '✤', '✈'] }
+            ];
+            const meta = {};
+            shiftMap.forEach(sh => {
+                sh.syms.forEach((sym, i) => {
+                    const setName = `Set ${String(i + 1).padStart(2, '0')}`;
+                    const storageKey = `${sh.date}__${sh.key}__${sh.name}_${setName}`;
+                    meta[storageKey] = { code: sh.code, symbol: sym };
+                });
+            });
+            return meta;
+        }
 
         const DEFAULT_EXAMS = [
             {
                 id: 'rssb_cet_2026',
-                name: 'Rajasthan CET (10+2) 2026',
+                name: 'CET Senior Secondary (10+2) 2026',
                 board: 'RSSB',
                 dateRange: '01 Dec 2026 – 03 Dec 2026',
                 totalQuestions: 120,
@@ -1018,14 +1084,14 @@
                 numSets: 12,
                 active: true,
                 shifts: [
-                    { id: '2026-12-01__s1', name: 'Day 1 - Shift 1 (Morning)', date: '2026-12-01', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
-                    { id: '2026-12-01__s2', name: 'Day 1 - Shift 2 (Evening)', date: '2026-12-01', session: 'Evening Shift (3:00 PM - 6:00 PM)' },
-                    { id: '2026-12-02__s3', name: 'Day 2 - Shift 3 (Morning)', date: '2026-12-02', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
-                    { id: '2026-12-02__s4', name: 'Day 2 - Shift 4 (Evening)', date: '2026-12-02', session: 'Evening Shift (3:00 PM - 6:00 PM)' },
-                    { id: '2026-12-03__s5', name: 'Day 3 - Shift 5 (Morning)', date: '2026-12-03', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
-                    { id: '2026-12-03__s6', name: 'Day 3 - Shift 6 (Evening)', date: '2026-12-03', session: 'Evening Shift (3:00 PM - 6:00 PM)' }
+                    { id: '2026-12-01__s1', name: 'Shift 1 (Morning)', date: '2026-12-01', session: '10:00 to 12:30' },
+                    { id: '2026-12-01__s2', name: 'Shift 2 (Evening)', date: '2026-12-01', session: '03:00 to 05:30' },
+                    { id: '2026-12-02__s3', name: 'Shift 3 (Morning)', date: '2026-12-02', session: '10:00 to 12:30' },
+                    { id: '2026-12-02__s4', name: 'Shift 4 (Evening)', date: '2026-12-02', session: '03:00 to 05:30' },
+                    { id: '2026-12-03__s5', name: 'Shift 5 (Morning)', date: '2026-12-03', session: '10:00 to 12:30' },
+                    { id: '2026-12-03__s6', name: 'Shift 6 (Evening)', date: '2026-12-03', session: '03:00 to 05:30' }
                 ],
-                shiftSetMeta: {},
+                shiftSetMeta: buildDefaultCet102Meta(),
                 answerKeys: {}
             }
         ];
@@ -1041,7 +1107,6 @@
         let cmsWorkingKeyArray = [];
 
         // ==================== DATE-ISOLATED UNIQUE SHIFT KEY HELPERS ====================
-        // Ensures 01 Dec 2026 Shift 1 and 02 Dec 2026 Shift 1 NEVER overwrite each other even if named identically!
         function getShiftStorageKey(exam, shiftUidOrName, setName) {
             const sObj = getShiftObject(exam, shiftUidOrName);
             const datePart = sObj.date || 'nodate';
@@ -1052,8 +1117,7 @@
         function getShiftObject(exam, shiftIdentifier) {
             const list = (exam && Array.isArray(exam.shifts) && exam.shifts.length)
                 ? exam.shifts
-                : [{ id: 's1', name: 'Shift 1', date: '', session: 'Morning Shift' }];
-            // Match by unique key `${date}__${id}` first, then by `id`, then by `name`
+                : [{ id: 's1', name: 'Shift 1', date: '', session: '10:00 to 12:30' }];
             return list.find(s => `${s.date || ''}__${s.id || s.name}` === shiftIdentifier)
                 || list.find(s => s.id === shiftIdentifier)
                 || list.find(s => s.name === shiftIdentifier)
@@ -1070,7 +1134,7 @@
             const legacyKey = `${sObj.name}_${setName}`;
             const num = parseInt(setName.replace(/\D/g, ''), 10) || 1;
             const defaultSym = DEFAULT_SYMBOLS[(num - 1) % DEFAULT_SYMBOLS.length];
-            const defaultCode = (exam.paperCodes && exam.paperCodes[setName]) ? exam.paperCodes[setName] : 'D347';
+            const defaultCode = (exam.paperCodes && exam.paperCodes[setName]) ? exam.paperCodes[setName] : 'CODE';
 
             if (exam.shiftSetMeta && exam.shiftSetMeta[primaryKey]) {
                 return {
@@ -1166,6 +1230,7 @@
             }
             activeExam = examsList.find(e => e.active) || examsList[0];
             populateAllExamDropdowns();
+            renderSymbolPickerCategories();
 
             onAuthStateChanged(auth, (user) => {
                 currentAuthUser = user || null;
@@ -1336,7 +1401,7 @@
             const id = document.getElementById('quickExamSelect').value;
             const ex = examsList.find(e => e.id === id) || examsList[0];
             activeExam = ex;
-            const shifts = ex.shifts || [{ id: 's1', name: 'Shift 1', date: '', session: 'Morning Shift' }];
+            const shifts = ex.shifts || [{ id: 's1', name: 'Shift 1', date: '', session: '10:00 to 12:30' }];
             document.getElementById('quickShiftSelect').innerHTML = shifts.map(s => `<option value="${getShiftOptionValue(s)}">${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`).join('');
             document.getElementById('quickExamMetaLine').textContent = `📅 ${ex.dateRange || 'Scheduled'}  •  ${ex.totalQuestions} Questions  •  +${ex.posMark} / -${ex.negWrong}`;
             populateQuickSetDropdown();
@@ -1345,7 +1410,7 @@
         function onLoginExamChange() {
             const id = document.getElementById('loginExamSelect').value;
             const ex = examsList.find(e => e.id === id) || examsList[0];
-            const shifts = ex.shifts || [{ id: 's1', name: 'Shift 1', date: '', session: 'Morning Shift' }];
+            const shifts = ex.shifts || [{ id: 's1', name: 'Shift 1', date: '', session: '10:00 to 12:30' }];
             document.getElementById('loginShiftSelect').innerHTML = shifts.map(s => `<option value="${getShiftOptionValue(s)}">${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`).join('');
             populateLoginSetDropdown();
         }
@@ -2039,7 +2104,32 @@
             document.getElementById('statHardestShift').textContent = hardestName;
         }
 
-        // ==================== OWNER ADMIN CMS (DATE-ISOLATED SHIFTS + FULL EDITABLE KEYS) ====================
+        // ==================== VISUAL SYMBOL PICKER ====================
+        function renderSymbolPickerCategories() {
+            const container = document.getElementById('cmsSymbolCategoriesContainer');
+            if (!container) return;
+            container.innerHTML = SYMBOL_CATEGORIES.map(cat => `
+                <div class="bg-white rounded-lg p-2 border border-slate-200">
+                    <div class="text-[10px] font-extrabold text-purple-800 mb-1.5">${cat.title}</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${cat.symbols.map(sym => `
+                            <button type="button" onclick="pickSymbolFromGrid('${sym}')" class="w-9 h-9 rounded-lg border border-slate-300 hover:border-purple-600 hover:bg-purple-50 text-lg font-bold flex items-center justify-center transition bg-slate-50">${sym}</button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function pickSymbolFromGrid(sym) {
+            document.getElementById('cmsSetSymbolInput').value = sym;
+            showToast(`Symbol चुना गया: ${sym}`);
+        }
+
+        function toggleSymbolPickerDrawer() {
+            document.getElementById('cmsSymbolPickerDrawer').classList.toggle('hidden');
+        }
+
+        // ==================== OWNER ADMIN CMS ====================
         function openAdminCms() {
             document.getElementById('adminCmsModal').classList.remove('hidden');
             updateAuthUI();
@@ -2062,9 +2152,9 @@
         function renderShiftsEditorRows() {
             document.getElementById('cmsShiftsEditorRows').innerHTML = tempEditorShifts.map((s, idx) => `
                 <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
-                    <input type="text" value="${s.name}" onchange="updateTempShift(${idx}, 'name', this.value)" placeholder="Day 1 - Shift 1" class="col-span-4 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                    <input type="text" value="${s.name}" onchange="updateTempShift(${idx}, 'name', this.value)" placeholder="Shift 1 (Morning)" class="col-span-4 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
                     <input type="date" value="${s.date}" onchange="updateTempShift(${idx}, 'date', this.value)" class="col-span-4 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
-                    <input type="text" value="${s.session}" onchange="updateTempShift(${idx}, 'session', this.value)" placeholder="Morning Shift" class="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                    <input type="text" value="${s.session}" onchange="updateTempShift(${idx}, 'session', this.value)" placeholder="10:00 to 12:30" class="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
                     <button type="button" onclick="removeShiftEditorRow(${idx})" class="col-span-1 h-8 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center"><i class="fa-solid fa-trash text-[11px]"></i></button>
                 </div>
             `).join('');
@@ -2088,30 +2178,28 @@
         }
 
         function addFullDayTwoShifts() {
-            const nextDayNum = Math.floor(tempEditorShifts.length / 2) + 1;
             const nextShiftStart = tempEditorShifts.length + 1;
             const lastDate = tempEditorShifts.length ? tempEditorShifts[tempEditorShifts.length - 1].date : '2026-11-30';
             const newDate = tempEditorShifts.length ? getNextIsoDate(lastDate) : '2026-12-01';
-
-            const mName = `Day ${nextDayNum} - Shift ${nextShiftStart} (Morning)`;
-            const eName = `Day ${nextDayNum} - Shift ${nextShiftStart + 1} (Evening)`;
             const ts = Date.now();
             tempEditorShifts.push(
-                { id: `${newDate}__s${ts}_1`, name: mName, date: newDate, session: 'Morning Shift (9:00 AM - 12:00 PM)' },
-                { id: `${newDate}__s${ts}_2`, name: eName, date: newDate, session: 'Evening Shift (3:00 PM - 6:00 PM)' }
+                { id: `${newDate}__s${ts}_1`, name: `Shift ${nextShiftStart} (Morning)`, date: newDate, session: '10:00 to 12:30' },
+                { id: `${newDate}__s${ts}_2`, name: `Shift ${nextShiftStart + 1} (Evening)`, date: newDate, session: '03:00 to 05:30' }
             );
             renderShiftsEditorRows();
-            showToast(`Day ${nextDayNum} की Morning व Evening दोनों Shifts जुड़ गईं!`);
+            showToast(`2 Shifts (${formatDisplayDate(newDate)}) जुड़ गईं!`);
         }
 
         function addShiftEditorRow() {
             const nextNum = tempEditorShifts.length + 1;
-            const dayNum = Math.ceil(nextNum / 2);
             const lastDate = tempEditorShifts.length ? tempEditorShifts[tempEditorShifts.length - 1].date : '2026-12-01';
             const isMorning = nextNum % 2 === 1;
-            const sName = `Day ${dayNum} - Shift ${nextNum} (${isMorning ? 'Morning' : 'Evening'})`;
-            const session = isMorning ? 'Morning Shift (9:00 AM - 12:00 PM)' : 'Evening Shift (3:00 PM - 6:00 PM)';
-            tempEditorShifts.push({ id: `${lastDate}__s${Date.now()}`, name: sName, date: lastDate, session });
+            tempEditorShifts.push({
+                id: `${lastDate}__s${Date.now()}`,
+                name: `Shift ${nextNum} (${isMorning ? 'Morning' : 'Evening'})`,
+                date: lastDate,
+                session: isMorning ? '10:00 to 12:30' : '03:00 to 05:30'
+            });
             renderShiftsEditorRows();
         }
 
@@ -2121,11 +2209,11 @@
             renderShiftsEditorRows();
         }
 
-        function resetExamEditorForm() {
-            document.getElementById('editExamId').value = '';
-            document.getElementById('cmsExamName').value = '';
+        function applyCetGraduationPreset() {
+            document.getElementById('editExamId').value = 'rssb_cet_grad_2027';
+            document.getElementById('cmsExamName').value = 'CET Graduation Level 2027';
             document.getElementById('cmsExamBoard').value = 'RSSB';
-            document.getElementById('cmsExamDateRange').value = '01 Dec 2026 – 03 Dec 2026';
+            document.getElementById('cmsExamDateRange').value = '16 Jan 2027 – 18 Jan 2027';
             document.getElementById('cmsTotalQ').value = 120;
             document.getElementById('cmsPosMark').value = 2;
             document.getElementById('cmsNegWrong').value = 0.6667;
@@ -2134,8 +2222,31 @@
             document.getElementById('cmsQualPct').value = 40;
             document.getElementById('cmsNumSets').value = 12;
             tempEditorShifts = [
-                { id: '2026-12-01__s1', name: 'Day 1 - Shift 1 (Morning)', date: '2026-12-01', session: 'Morning Shift (9:00 AM - 12:00 PM)' },
-                { id: '2026-12-01__s2', name: 'Day 1 - Shift 2 (Evening)', date: '2026-12-01', session: 'Evening Shift (3:00 PM - 6:00 PM)' }
+                { id: '2027-01-16__g1', name: 'Shift 1 (Morning)', date: '2027-01-16', session: '10:00 to 12:30' },
+                { id: '2027-01-16__g2', name: 'Shift 2 (Evening)', date: '2027-01-16', session: '03:00 to 05:30' },
+                { id: '2027-01-17__g3', name: 'Shift 3 (Morning)', date: '2027-01-17', session: '10:00 to 12:30' },
+                { id: '2027-01-17__g4', name: 'Shift 4 (Evening)', date: '2027-01-17', session: '03:00 to 05:30' },
+                { id: '2027-01-18__g5', name: 'Shift 5 (Morning)', date: '2027-01-18', session: '10:00 to 12:30' }
+            ];
+            renderShiftsEditorRows();
+            showToast('CET Graduation (16–18 Jan, 5 Shifts) लोड हो गया! अब Save दबाएं।');
+        }
+
+        function resetExamEditorForm() {
+            document.getElementById('editExamId').value = '';
+            document.getElementById('cmsExamName').value = '';
+            document.getElementById('cmsExamBoard').value = 'RSSB';
+            document.getElementById('cmsExamDateRange').value = '';
+            document.getElementById('cmsTotalQ').value = 120;
+            document.getElementById('cmsPosMark').value = 2;
+            document.getElementById('cmsNegWrong').value = 0.6667;
+            document.getElementById('cmsNegBlank').value = 0.6667;
+            document.getElementById('cmsMaxBlanks').value = 12;
+            document.getElementById('cmsQualPct').value = 40;
+            document.getElementById('cmsNumSets').value = 12;
+            tempEditorShifts = [
+                { id: '2027-01-16__s1', name: 'Shift 1 (Morning)', date: '2027-01-16', session: '10:00 to 12:30' },
+                { id: '2027-01-16__s2', name: 'Shift 2 (Evening)', date: '2027-01-16', session: '03:00 to 05:30' }
             ];
             renderShiftsEditorRows();
         }
@@ -2152,7 +2263,6 @@
             const editId = document.getElementById('editExamId').value || ('exam_' + Date.now());
             const existing = examsList.find(e => e.id === editId);
 
-            // Ensure every shift has a strictly unique ID tied to its index/date so duplicate names never collide
             const normalizedShifts = tempEditorShifts.map((s, idx) => ({
                 ...s,
                 id: s.id && !s.id.startsWith('Day ') && !s.id.startsWith('Shift ')
@@ -2185,7 +2295,7 @@
                 renderCmsExamList();
                 populateCmsKeySelectors();
                 resetExamEditorForm();
-                showToast('Exam, Days & Shifts Cloud पर सेव हो गए!');
+                showToast('Exam, Dates & Shifts Cloud पर सेव हो गए!');
             } catch (err) {
                 showToast('Save failed: ' + err.message, true);
             }
@@ -2205,7 +2315,7 @@
             document.getElementById('cmsMaxBlanks').value = ex.maxBlanks ?? 12;
             document.getElementById('cmsQualPct').value = ex.qualPct;
             document.getElementById('cmsNumSets').value = ex.numSets;
-            tempEditorShifts = JSON.parse(JSON.stringify(ex.shifts || [{ id: 's1', name: 'Day 1 - Shift 1 (Morning)', date: '2026-12-01', session: 'Morning Shift' }]));
+            tempEditorShifts = JSON.parse(JSON.stringify(ex.shifts || [{ id: 's1', name: 'Shift 1 (Morning)', date: '2026-12-01', session: '10:00 to 12:30' }]));
             renderShiftsEditorRows();
             showToast(`Editing: ${ex.name}`);
         }
@@ -2246,11 +2356,16 @@
             `).join('');
         }
 
-        // ==================== FULL EDITABLE ANSWER KEY & 1-BY-1 EDITOR ====================
+        // ==================== FULL EDITABLE ANSWER KEY, BULK CODE & 1-BY-1 EDITOR ====================
         function populateCmsKeySelectors() {
             const prevExam = document.getElementById('cmsKeyExamSelect').value;
             document.getElementById('cmsKeyExamSelect').innerHTML = examsList.map(e => `<option value="${e.id}" ${e.id === prevExam ? 'selected' : ''}>${e.name}</option>`).join('');
             onCmsKeySelectionChange(true);
+        }
+
+        function jumpToCmsSet(setName) {
+            document.getElementById('cmsKeySetSelect').value = setName;
+            onCmsKeySelectionChange(false);
         }
 
         function parseAnswerTokens(rawText) {
@@ -2324,30 +2439,40 @@
             const ex = examsList.find(e => e.id === document.getElementById('cmsKeyExamSelect').value) || examsList[0];
             const shiftSel = document.getElementById('cmsKeyShiftSelect');
             const setSel = document.getElementById('cmsKeySetSelect');
-            const shifts = ex.shifts || [{ id: 's1', name: 'Shift 1', date: '', session: 'Morning' }];
+            const shifts = ex.shifts || [{ id: 's1', name: 'Shift 1', date: '', session: '10:00 to 12:30' }];
 
             if (resetChildren) {
                 shiftSel.innerHTML = shifts.map(s => {
                     const optVal = getShiftOptionValue(s);
-                    return `<option value="${optVal}">${s.name}${s.date ? ' (' + formatDisplayDate(s.date) + ')' : ''}</option>`;
+                    return `<option value="${optVal}">${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`;
                 }).join('');
             }
 
             const curShiftKey = shiftSel.value || getShiftOptionValue(shifts[0]);
             const curSet = setSel.value || 'Set 01';
-            setSel.innerHTML = Array.from({ length: ex.numSets }, (_, i) => {
+            const numSets = Number(ex.numSets) || 12;
+
+            let savedCount = 0;
+            let chipsHtml = '';
+            setSel.innerHTML = Array.from({ length: numSets }, (_, i) => {
                 const s = `Set ${String(i + 1).padStart(2, '0')}`;
                 const m = getSetMeta(ex, curShiftKey, s);
                 const saved = hasSavedAnswerKey(ex, curShiftKey, s);
-                return `<option value="${s}" ${s === curSet ? 'selected' : ''}>${saved ? '✅' : '⚪'} ${s} (${m.code} ${m.symbol})</option>`;
+                if (saved) savedCount++;
+                const isSelected = s === curSet;
+                chipsHtml += `<button type="button" onclick="jumpToCmsSet('${s}')" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${isSelected ? 'bg-purple-800 text-white border-purple-900 shadow-sm' : (saved ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50')}">${saved ? '✅' : '⚪'} ${s} <span class="font-mono opacity-80">${m.code}</span> ${m.symbol}</button>`;
+                return `<option value="${s}" ${isSelected ? 'selected' : ''}>${saved ? '✅' : '⚪'} ${s} (${m.code} ${m.symbol})</option>`;
             }).join('');
+
+            document.getElementById('cmsSavedCountChip').textContent = `${savedCount} / ${numSets} Saved`;
+            document.getElementById('cmsSetChipsGrid').innerHTML = chipsHtml;
 
             const setName = setSel.value || 'Set 01';
             const sObj = getShiftObject(ex, curShiftKey);
             const meta = getSetMeta(ex, curShiftKey, setName);
 
             document.getElementById('cmsActiveShiftIsolationPill').innerHTML =
-                `<i class="fa-solid fa-lock text-purple-700 mr-1"></i> Isolated Target: <b>${sObj.name}</b> ${sObj.date ? '(' + formatDisplayDate(sObj.date) + ')' : ''} → <b>${setName}</b>`;
+                `<i class="fa-solid fa-lock text-purple-700 mr-1"></i> Isolated Target: <b>${sObj.name}</b> ${sObj.date ? '(' + formatDisplayDate(sObj.date) + ' • ' + sObj.session + ')' : ''} → <b>${setName}</b>`;
 
             document.getElementById('cmsPaperCodeInput').value = meta.code;
             document.getElementById('cmsSetSymbolInput').value = meta.symbol;
@@ -2358,6 +2483,39 @@
             document.getElementById('cmsAnswerKeyTextarea').value = cmsWorkingKeyArray.join(',');
             updateCmsKeyCountBadge(totalQ);
             renderVisualKeyBubblesGrid(totalQ);
+        }
+
+        async function applyCodeToAllSetsInShift() {
+            if (!currentAuthUser || currentAuthUser.uid !== OWNER_UID) {
+                return showToast('Owner Login Required!', true);
+            }
+            const ex = examsList.find(e => e.id === document.getElementById('cmsKeyExamSelect').value);
+            if (!ex) return;
+            const shiftKey = document.getElementById('cmsKeyShiftSelect').value;
+            const newCode = document.getElementById('cmsPaperCodeInput').value.trim().toUpperCase();
+            if (!newCode) return showToast('पहले Paper Code लिखें!', true);
+
+            const numSets = Number(ex.numSets) || 12;
+            if (!ex.shiftSetMeta) ex.shiftSetMeta = {};
+            for (let i = 1; i <= numSets; i++) {
+                const sName = `Set ${String(i).padStart(2, '0')}`;
+                const primaryKey = getShiftStorageKey(ex, shiftKey, sName);
+                const existingMeta = getSetMeta(ex, shiftKey, sName);
+                ex.shiftSetMeta[primaryKey] = {
+                    code: newCode,
+                    symbol: existingMeta.symbol
+                };
+            }
+            try {
+                const cleanDoc = JSON.parse(JSON.stringify(ex));
+                delete cleanDoc.updatedAt;
+                await setDoc(doc(db, 'v2_exams', ex.id), cleanDoc);
+                await fetchCloudExams();
+                onCmsKeySelectionChange(false);
+                showToast(`✅ Code "${newCode}" सभी ${numSets} Sets पर लागू हो गया!`);
+            } catch (err) {
+                showToast('Error: ' + err.message, true);
+            }
         }
 
         async function clearCurrentSetAnswerKey() {
@@ -2414,10 +2572,9 @@
             }
 
             if (!ex.shiftSetMeta) ex.shiftSetMeta = {};
-            // Remove ambiguous legacy key so different dates with same shift name stay 100% separate
             delete ex.shiftSetMeta[legacyKey];
             ex.shiftSetMeta[primaryKey] = {
-                code: newCode || 'D347',
+                code: newCode || 'CODE',
                 symbol: newSymbol
             };
 
@@ -2480,7 +2637,8 @@
             calculateAndShowScoreCard, adjustOmrZoom, resetOmrZoom,
             copyScoreCardSummary, shareScoreCardSummary, downloadScoreCardPng, exportOmrHtml2Canvas,
             loadUserExamHistory, deleteHistoryItem, renderShiftAnalytics,
-            openAdminCms, closeAdminCms, switchCmsTab,
+            openAdminCms, closeAdminCms, switchCmsTab, jumpToCmsSet,
+            pickSymbolFromGrid, toggleSymbolPickerDrawer, applyCodeToAllSetsInShift, applyCetGraduationPreset,
             updateTempShift, addFullDayTwoShifts, addShiftEditorRow, removeShiftEditorRow, resetExamEditorForm,
             saveExamFromCms, editExamInCms, toggleExamActive, deleteExamFromCms,
             onCmsKeySelectionChange, onCmsTextareaLiveEdit, setSingleQuestionKey,
