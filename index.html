@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>म्हारो एग्जाम (Mharo Exam) — राजस्थान के हर विद्यार्थी का अपना Exam Platform</title>
+    <!-- PWA Mobile App Manifest & Theme -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6b21a8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mharo Exam">
+    <link rel="apple-touch-icon" href="logo.png">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- html2canvas for 2x HD PNG Export -->
@@ -80,6 +88,11 @@
             transform-origin: top left;
             transition: transform 0.15s ease-out;
         }
+        .omr-row-highlight {
+            background-color: #fef3c7 !important;
+            box-shadow: inset 0 0 0 2.5px #d97706;
+            border-radius: 0.5rem;
+        }
         @media print {
             body { background: #ffffff !important; }
             .no-print { display: none !important; }
@@ -119,6 +132,9 @@
 
             <!-- Right Student Navigation -->
             <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="triggerPwaInstall()" id="btnPwaInstall" class="hidden bg-amber-400 hover:bg-amber-300 text-purple-950 text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1.5 rounded-full shadow transition">
+                    <i class="fa-solid fa-download mr-1"></i>App
+                </button>
                 <button onclick="switchMainTab('omr')" id="navTabOmr" class="bg-white text-purple-900 text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1.5 rounded-full shadow transition">
                     <i class="fa-solid fa-file-circle-check mr-1"></i>OMR
                 </button>
@@ -180,6 +196,28 @@
                     </div>
                 </div>
 
+                <!-- SAVED OMR AUTO-DRAFT RESUME CARD (Shown automatically if unfinished draft exists) -->
+                <div id="omrDraftResumeCard" class="hidden bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-3xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <i class="fa-solid fa-floppy-disk text-base"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 block">UNFINISHED OMR DRAFT SAVED</span>
+                            <h3 id="draftResumeExamTitle" class="text-xs sm:text-sm font-extrabold text-slate-900">Saved OMR Draft</h3>
+                            <p id="draftResumeMeta" class="text-[11px] font-semibold text-amber-900 mt-0.5">0 / 120 गोले भरे हुए हैं</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="resumeSavedOmrDraft()" class="flex-1 sm:flex-none bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition">
+                            <i class="fa-solid fa-play mr-1"></i> Resume OMR
+                        </button>
+                        <button type="button" onclick="discardSavedOmrDraft()" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-2.5 rounded-xl transition">
+                            हटाएं
+                        </button>
+                    </div>
+                </div>
+
                 <!-- MODE SWITCHER CARD: A) QUICK OMR CHECK vs B) LOGIN OMR CHECK -->
                 <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-md border border-purple-100 space-y-4">
                     <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl">
@@ -193,7 +231,7 @@
                         </button>
                     </div>
 
-                    <!-- MODE A: QUICK OMR CHECK (CLEAN DROPDOWN FOR SET SELECTION, DEFAULT AUTO-DETECT) -->
+                    <!-- MODE A: QUICK OMR CHECK -->
                     <div id="quickModePanel" class="space-y-4">
                         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-emerald-900">
                             <i class="fa-solid fa-wand-magic-sparkles text-emerald-600 mt-0.5 text-sm"></i>
@@ -225,7 +263,7 @@
                         </button>
                     </div>
 
-                    <!-- MODE B: LOGIN OMR CHECK (EMAIL/PASSWORD WITH HISTORY SAVE) -->
+                    <!-- MODE B: LOGIN OMR CHECK -->
                     <div id="loginModePanel" class="hidden space-y-4">
                         <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-purple-950">
                             <i class="fa-solid fa-cloud-arrow-up text-purple-700 mt-0.5 text-sm"></i>
@@ -357,6 +395,9 @@
                         </div>
 
                         <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" id="btnJumpBlank" onclick="jumpToNextBlankQuestion()" class="text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl shadow-xs transition">
+                                <i class="fa-solid fa-crosshairs mr-1"></i> Next Blank (<span id="jumpBlankBtnCount">120</span>)
+                            </button>
                             <button type="button" onclick="fillRemainingWithE()" class="text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl shadow-xs transition">
                                 <i class="fa-solid fa-circle-dot mr-1"></i> Fill Blank → E
                             </button>
@@ -369,10 +410,13 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-600 mt-2 pt-2 border-t border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-600 mt-2 pt-2 border-t border-slate-100">
                         <span>Attempted (A-D): <b id="miniCountAtt" class="text-purple-900">0</b></span>
                         <span>Marked E: <b id="miniCountE" class="text-blue-700">0</b></span>
-                        <span>Blank Rows: <b id="miniCountBlank" class="text-rose-600">120</b></span>
+                        <span>Blank: <b id="miniCountBlank" class="text-rose-600">120</b></span>
+                        <span id="draftSavedIndicator" class="hidden text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i>Auto-Saved
+                        </span>
                     </div>
                 </div>
 
@@ -409,10 +453,10 @@
             <section id="step3ScoreCardSection" class="hidden space-y-5">
 
                 <div id="scoreCardExportBox" class="bg-white rounded-3xl overflow-hidden shadow-lg border border-purple-200 print-clean">
-                    <div class="bg-gradient-to-r from-[#4c1d95] to-[#6d28d9] text-white px-4 py-3 flex items-center justify-between gap-2">
-                        <div>
-                            <span id="scExamTitleTop" class="text-[10px] font-extrabold uppercase tracking-widest text-purple-200 block">MHARO EXAM • SCORE CARD</span>
-                            <h3 id="scShiftHeader" class="text-sm sm:text-base font-extrabold">Shift Details</h3>
+                    <div class="bg-gradient-to-r from-[#4c1d95] to-[#6d28d9] text-white px-4 py-3.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span id="scExamTitleTop" class="text-[10px] font-extrabold uppercase tracking-widest text-purple-200 block leading-normal">MHARO EXAM • SCORE CARD</span>
+                            <h3 id="scShiftHeader" class="text-sm sm:text-base font-extrabold leading-snug">Shift Details</h3>
                         </div>
                         <span id="scShiftBadge" class="bg-white/20 border border-white/30 px-3 py-1 rounded-xl text-xs font-extrabold shrink-0">Shift 1</span>
                     </div>
@@ -474,7 +518,7 @@
                                 </div>
                             </div>
 
-                            <button type="button" onclick="openSetSelectorModal()" class="bg-white hover:bg-purple-50 text-purple-800 border border-purple-200 font-extrabold text-xs px-3 py-2 rounded-xl shadow-2xs transition no-print">
+                            <button type="button" data-html2canvas-ignore="true" onclick="openSetSelectorModal()" class="bg-white hover:bg-purple-50 text-purple-800 border border-purple-200 font-extrabold text-xs px-3 py-2 rounded-xl shadow-2xs transition no-print">
                                 Change Shift / Set
                             </button>
                         </div>
@@ -482,7 +526,7 @@
                         <!-- RAW MARKS Box -->
                         <div class="bg-gradient-to-r from-[#4338ca] via-[#5b21b6] to-[#6d28d9] rounded-2xl p-5 text-center text-white shadow-md">
                             <span class="text-xs font-extrabold uppercase tracking-widest text-purple-200">RAW MARKS</span>
-                            <div id="scRawMarksBig" class="text-4xl sm:text-5xl font-extrabold tracking-tight my-1">0.0000</div>
+                            <div id="scRawMarksBig" class="text-4xl sm:text-5xl font-extrabold tracking-tight my-1 leading-tight">0.0000</div>
                             <div class="text-xs font-semibold text-purple-200">out of <span id="scMaxMarks">240</span></div>
                             <div class="mt-3">
                                 <span id="scQualifyPill" class="inline-flex items-center gap-1.5 bg-white text-emerald-700 font-extrabold text-xs px-4 py-1.5 rounded-full shadow-xs">
@@ -540,7 +584,7 @@
                         </div>
 
                         <!-- Expandable Calculation Breakdown -->
-                        <details class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden">
+                        <details data-html2canvas-ignore="true" class="bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden">
                             <summary class="px-4 py-3 text-xs sm:text-sm font-extrabold text-slate-800 cursor-pointer flex items-center justify-between select-none">
                                 <span><i class="fa-solid fa-calculator text-purple-600 mr-2"></i> See the calculation (अंकों का पूरा गणित)</span>
                                 <i class="fa-solid fa-chevron-down text-slate-400"></i>
@@ -555,26 +599,22 @@
                             </div>
                         </details>
 
-                        <!-- WEBSITE QR CODE & SHAREABLE LINK FOOTER ON SCORECARD -->
-                        <div class="bg-gradient-to-r from-[#3b0764] via-[#581c87] to-[#9d174d] rounded-2xl p-3.5 text-white flex items-center justify-between gap-3">
-                            <div class="min-w-0 space-y-1">
-                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 block">
-                                    <i class="fa-solid fa-globe mr-1"></i> अपना OMR व लाइव रैंक यहाँ जाँचें
-                                </span>
-                                <div class="font-mono text-xs sm:text-sm font-extrabold text-white truncate">
+                        <!-- WEBSITE QR CODE & SHAREABLE LINK FOOTER ON SCORECARD (NO CLIPPING, OFFLINE INLINE SVG QR) -->
+                        <div class="bg-gradient-to-r from-[#3b0764] via-[#581c87] to-[#9d174d] rounded-2xl p-4 text-white flex items-center justify-between gap-3">
+                            <div class="flex-1 space-y-1.5">
+                                <div class="text-[11px] font-extrabold text-amber-300 leading-normal">
+                                    <i class="fa-solid fa-globe mr-1"></i> म्हारो एग्जाम • अपना OMR व लाइव रैंक यहाँ जाँचें
+                                </div>
+                                <div class="font-mono text-xs sm:text-sm font-extrabold text-white leading-normal py-0.5 break-all">
                                     https://mharo-exam.vercel.app
                                 </div>
-                                <p class="text-[10px] text-pink-100 leading-snug">
+                                <div class="text-[10.5px] text-pink-100 leading-normal">
                                     QR कोड स्कैन करें या लिंक पर जाकर बिना लॉगिन तुरंत अपना स्कोरकार्ड बनाएं
-                                </p>
+                                </div>
                             </div>
                             <div class="bg-white p-1.5 rounded-xl shrink-0 shadow-md text-center">
-                                <img id="scorecardWebsiteQrImg"
-                                     src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=4&data=https%3A%2F%2Fmharo-exam.vercel.app"
-                                     crossorigin="anonymous"
-                                     alt="Mharo Exam QR"
-                                     class="w-16 h-16 sm:w-20 sm:h-20 block rounded-lg">
-                                <span class="block text-[8px] font-extrabold text-purple-950 tracking-tight mt-0.5">SCAN TO CHECK</span>
+                                <svg viewBox="0 0 33 33" xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 sm:w-20 sm:h-20 block rounded-lg" aria-label="Mharo Exam QR Code"><rect width="33" height="33" fill="#ffffff"/><path d="M2,2h7v1h-7zM12,2h3v1h-3zM16,2h1v1h-1zM20,2h2v1h-2zM24,2h7v1h-7zM2,3h1v1h-1zM8,3h1v1h-1zM10,3h1v1h-1zM12,3h1v1h-1zM15,3h1v1h-1zM21,3h1v1h-1zM24,3h1v1h-1zM30,3h1v1h-1zM2,4h1v1h-1zM4,4h3v1h-3zM8,4h1v1h-1zM12,4h3v1h-3zM17,4h1v1h-1zM21,4h2v1h-2zM24,4h1v1h-1zM26,4h3v1h-3zM30,4h1v1h-1zM2,5h1v1h-1zM4,5h3v1h-3zM8,5h1v1h-1zM11,5h1v1h-1zM13,5h3v1h-3zM18,5h1v1h-1zM20,5h3v1h-3zM24,5h1v1h-1zM26,5h3v1h-3zM30,5h1v1h-1zM2,6h1v1h-1zM4,6h3v1h-3zM8,6h1v1h-1zM10,6h4v1h-4zM15,6h1v1h-1zM18,6h1v1h-1zM20,6h2v1h-2zM24,6h1v1h-1zM26,6h3v1h-3zM30,6h1v1h-1zM2,7h1v1h-1zM8,7h1v1h-1zM12,7h1v1h-1zM14,7h1v1h-1zM16,7h7v1h-7zM24,7h1v1h-1zM30,7h1v1h-1zM2,8h7v1h-7zM10,8h1v1h-1zM12,8h1v1h-1zM14,8h1v1h-1zM16,8h1v1h-1zM18,8h1v1h-1zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h7v1h-7zM11,9h1v1h-1zM13,9h1v1h-1zM17,9h1v1h-1zM19,9h4v1h-4zM2,10h1v1h-1zM4,10h1v1h-1zM6,10h1v1h-1zM8,10h1v1h-1zM11,10h3v1h-3zM18,10h2v1h-2zM22,10h1v1h-1zM26,10h1v1h-1zM29,10h1v1h-1zM2,11h2v1h-2zM9,11h2v1h-2zM15,11h1v1h-1zM17,11h2v1h-2zM22,11h3v1h-3zM27,11h1v1h-1zM30,11h1v1h-1zM6,12h1v1h-1zM8,12h4v1h-4zM14,12h1v1h-1zM16,12h3v1h-3zM22,12h2v1h-2zM28,12h3v1h-3zM3,13h1v1h-1zM6,13h1v1h-1zM10,13h1v1h-1zM14,13h3v1h-3zM18,13h2v1h-2zM22,13h1v1h-1zM24,13h2v1h-2zM29,13h1v1h-1zM3,14h4v1h-4zM8,14h2v1h-2zM12,14h2v1h-2zM16,14h2v1h-2zM19,14h2v1h-2zM24,14h2v1h-2zM27,14h1v1h-1zM29,14h2v1h-2zM2,15h1v1h-1zM5,15h1v1h-1zM14,15h1v1h-1zM16,15h2v1h-2zM22,15h3v1h-3zM27,15h1v1h-1zM30,15h1v1h-1zM2,16h7v1h-7zM10,16h1v1h-1zM13,16h1v1h-1zM15,16h1v1h-1zM19,16h1v1h-1zM22,16h2v1h-2zM25,16h3v1h-3zM29,16h2v1h-2zM2,17h2v1h-2zM5,17h1v1h-1zM12,17h2v1h-2zM17,17h1v1h-1zM19,17h1v1h-1zM22,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM29,17h1v1h-1zM2,18h3v1h-3zM7,18h3v1h-3zM12,18h2v1h-2zM18,18h2v1h-2zM21,18h4v1h-4zM27,18h1v1h-1zM29,18h2v1h-2zM3,19h2v1h-2zM6,19h1v1h-1zM9,19h3v1h-3zM14,19h2v1h-2zM17,19h3v1h-3zM23,19h2v1h-2zM27,19h2v1h-2zM30,19h1v1h-1zM2,20h1v1h-1zM4,20h6v1h-6zM16,20h3v1h-3zM20,20h1v1h-1zM23,20h2v1h-2zM26,20h1v1h-1zM29,20h2v1h-2zM3,21h1v1h-1zM7,21h1v1h-1zM10,21h7v1h-7zM18,21h5v1h-5zM25,21h3v1h-3zM29,21h1v1h-1zM2,22h1v1h-1zM4,22h1v1h-1zM8,22h3v1h-3zM12,22h2v1h-2zM16,22h2v1h-2zM19,22h1v1h-1zM21,22h6v1h-6zM10,23h2v1h-2zM14,23h1v1h-1zM16,23h2v1h-2zM19,23h4v1h-4zM26,23h1v1h-1zM28,23h3v1h-3zM2,24h7v1h-7zM11,24h5v1h-5zM20,24h3v1h-3zM24,24h1v1h-1zM26,24h2v1h-2zM29,24h2v1h-2zM2,25h1v1h-1zM8,25h1v1h-1zM11,25h3v1h-3zM17,25h1v1h-1zM19,25h1v1h-1zM22,25h1v1h-1zM26,25h2v1h-2zM2,26h1v1h-1zM4,26h3v1h-3zM8,26h1v1h-1zM10,26h4v1h-4zM18,26h2v1h-2zM22,26h5v1h-5zM29,26h1v1h-1zM2,27h1v1h-1zM4,27h3v1h-3zM8,27h1v1h-1zM13,27h1v1h-1zM15,27h1v1h-1zM17,27h4v1h-4zM25,27h2v1h-2zM28,27h1v1h-1zM2,28h1v1h-1zM4,28h3v1h-3zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h4v1h-4zM17,28h2v1h-2zM20,28h1v1h-1zM22,28h2v1h-2zM25,28h3v1h-3zM30,28h1v1h-1zM2,29h1v1h-1zM8,29h1v1h-1zM14,29h2v1h-2zM18,29h2v1h-2zM21,29h4v1h-4zM29,29h1v1h-1zM2,30h7v1h-7zM10,30h3v1h-3zM15,30h1v1h-1zM17,30h2v1h-2zM20,30h3v1h-3zM24,30h2v1h-2zM29,30h2v1h-2z" fill="#0f172a"/></svg>
+                                <span class="block text-[8px] font-extrabold text-purple-950 tracking-tight mt-0.5 leading-tight">SCAN TO CHECK</span>
                             </div>
                         </div>
                     </div>
@@ -594,7 +634,7 @@
                         <i class="fa-solid fa-share"></i>
                         <span>Share</span>
                     </button>
-                    <button type="button" onclick="window.print()" class="bg-white hover:bg-slate-50 text-purple-800 border-2 border-purple-200 font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                    <button type="button" onclick="printScoreCardSafe()" class="bg-white hover:bg-slate-50 text-purple-800 border-2 border-purple-200 font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-file-pdf"></i>
                         <span>Print / PDF</span>
                     </button>
@@ -605,7 +645,7 @@
                     <div class="grid grid-cols-2 gap-2.5 no-print">
                         <button type="button" onclick="exportOmrHtml2Canvas('download')" class="bg-[#6d28d9] hover:bg-[#5b21b6] text-white font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
                             <i class="fa-solid fa-download"></i>
-                            <span>Download OMR PNG (2x HD)</span>
+                            <span>Download OMR PNG (HD)</span>
                         </button>
                         <button type="button" onclick="exportOmrHtml2Canvas('share')" class="bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
                             <i class="fa-solid fa-share"></i>
@@ -637,10 +677,33 @@
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto pb-2">
-                        <div id="omrCaptureArea" class="bg-white p-2 rounded-2xl">
-                            <div id="omrZoomContainer" class="omr-zoom-wrapper min-w-[780px] sm:min-w-full">
+                    <div id="omrScrollOuter" class="overflow-x-auto pb-2">
+                        <div id="omrCaptureArea" class="bg-white p-3 rounded-2xl min-w-[780px] sm:min-w-full space-y-2.5">
+                            <!-- Branded Header inside OMR Export PNG -->
+                            <div id="omrExportHeaderBanner" class="bg-gradient-to-r from-[#3b0764] via-[#6b21a8] to-[#be185d] text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                                <div>
+                                    <div id="omrExpExamTitle" class="text-xs font-extrabold leading-normal">म्हारो एग्जाम (Mharo Exam) • OMR Analysis Sheet</div>
+                                    <div id="omrExpMetaLine" class="text-[11px] text-pink-100 font-semibold leading-normal">Shift • Set • Code</div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <span id="omrExpScoreBadge" class="inline-block bg-white text-purple-950 font-mono font-extrabold text-xs px-3 py-1 rounded-lg">Raw: 0.00 / 240</span>
+                                </div>
+                            </div>
+
+                            <div id="omrZoomContainer" class="omr-zoom-wrapper">
                                 <div id="fourColumnOmrComparison" class="grid grid-cols-4 gap-2"></div>
+                            </div>
+
+                            <!-- Branded Website & QR Footer inside OMR Export PNG -->
+                            <div class="bg-slate-900 text-white rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                <div class="space-y-0.5">
+                                    <div class="text-[11px] font-extrabold text-amber-300 leading-normal">म्हारो एग्जाम — राजस्थान के हर विद्यार्थी का अपना Exam Platform</div>
+                                    <div class="font-mono text-xs font-extrabold text-white leading-normal">https://mharo-exam.vercel.app</div>
+                                    <div class="text-[10px] text-slate-300 leading-normal">Right: <b id="omrFootRight" class="text-emerald-400">0</b> • Wrong: <b id="omrFootWrong" class="text-rose-400">0</b> • Marked E: <b id="omrFootE" class="text-sky-400">0</b> • Blank: <b id="omrFootBlank" class="text-amber-300">0</b></div>
+                                </div>
+                                <div class="bg-white p-1 rounded-lg shrink-0">
+                                    <svg viewBox="0 0 33 33" xmlns="http://www.w3.org/2000/svg" class="w-14 h-14 block rounded-md" aria-label="Mharo Exam QR Code"><rect width="33" height="33" fill="#ffffff"/><path d="M2,2h7v1h-7zM12,2h3v1h-3zM16,2h1v1h-1zM20,2h2v1h-2zM24,2h7v1h-7zM2,3h1v1h-1zM8,3h1v1h-1zM10,3h1v1h-1zM12,3h1v1h-1zM15,3h1v1h-1zM21,3h1v1h-1zM24,3h1v1h-1zM30,3h1v1h-1zM2,4h1v1h-1zM4,4h3v1h-3zM8,4h1v1h-1zM12,4h3v1h-3zM17,4h1v1h-1zM21,4h2v1h-2zM24,4h1v1h-1zM26,4h3v1h-3zM30,4h1v1h-1zM2,5h1v1h-1zM4,5h3v1h-3zM8,5h1v1h-1zM11,5h1v1h-1zM13,5h3v1h-3zM18,5h1v1h-1zM20,5h3v1h-3zM24,5h1v1h-1zM26,5h3v1h-3zM30,5h1v1h-1zM2,6h1v1h-1zM4,6h3v1h-3zM8,6h1v1h-1zM10,6h4v1h-4zM15,6h1v1h-1zM18,6h1v1h-1zM20,6h2v1h-2zM24,6h1v1h-1zM26,6h3v1h-3zM30,6h1v1h-1zM2,7h1v1h-1zM8,7h1v1h-1zM12,7h1v1h-1zM14,7h1v1h-1zM16,7h7v1h-7zM24,7h1v1h-1zM30,7h1v1h-1zM2,8h7v1h-7zM10,8h1v1h-1zM12,8h1v1h-1zM14,8h1v1h-1zM16,8h1v1h-1zM18,8h1v1h-1zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h7v1h-7zM11,9h1v1h-1zM13,9h1v1h-1zM17,9h1v1h-1zM19,9h4v1h-4zM2,10h1v1h-1zM4,10h1v1h-1zM6,10h1v1h-1zM8,10h1v1h-1zM11,10h3v1h-3zM18,10h2v1h-2zM22,10h1v1h-1zM26,10h1v1h-1zM29,10h1v1h-1zM2,11h2v1h-2zM9,11h2v1h-2zM15,11h1v1h-1zM17,11h2v1h-2zM22,11h3v1h-3zM27,11h1v1h-1zM30,11h1v1h-1zM6,12h1v1h-1zM8,12h4v1h-4zM14,12h1v1h-1zM16,12h3v1h-3zM22,12h2v1h-2zM28,12h3v1h-3zM3,13h1v1h-1zM6,13h1v1h-1zM10,13h1v1h-1zM14,13h3v1h-3zM18,13h2v1h-2zM22,13h1v1h-1zM24,13h2v1h-2zM29,13h1v1h-1zM3,14h4v1h-4zM8,14h2v1h-2zM12,14h2v1h-2zM16,14h2v1h-2zM19,14h2v1h-2zM24,14h2v1h-2zM27,14h1v1h-1zM29,14h2v1h-2zM2,15h1v1h-1zM5,15h1v1h-1zM14,15h1v1h-1zM16,15h2v1h-2zM22,15h3v1h-3zM27,15h1v1h-1zM30,15h1v1h-1zM2,16h7v1h-7zM10,16h1v1h-1zM13,16h1v1h-1zM15,16h1v1h-1zM19,16h1v1h-1zM22,16h2v1h-2zM25,16h3v1h-3zM29,16h2v1h-2zM2,17h2v1h-2zM5,17h1v1h-1zM12,17h2v1h-2zM17,17h1v1h-1zM19,17h1v1h-1zM22,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM29,17h1v1h-1zM2,18h3v1h-3zM7,18h3v1h-3zM12,18h2v1h-2zM18,18h2v1h-2zM21,18h4v1h-4zM27,18h1v1h-1zM29,18h2v1h-2zM3,19h2v1h-2zM6,19h1v1h-1zM9,19h3v1h-3zM14,19h2v1h-2zM17,19h3v1h-3zM23,19h2v1h-2zM27,19h2v1h-2zM30,19h1v1h-1zM2,20h1v1h-1zM4,20h6v1h-6zM16,20h3v1h-3zM20,20h1v1h-1zM23,20h2v1h-2zM26,20h1v1h-1zM29,20h2v1h-2zM3,21h1v1h-1zM7,21h1v1h-1zM10,21h7v1h-7zM18,21h5v1h-5zM25,21h3v1h-3zM29,21h1v1h-1zM2,22h1v1h-1zM4,22h1v1h-1zM8,22h3v1h-3zM12,22h2v1h-2zM16,22h2v1h-2zM19,22h1v1h-1zM21,22h6v1h-6zM10,23h2v1h-2zM14,23h1v1h-1zM16,23h2v1h-2zM19,23h4v1h-4zM26,23h1v1h-1zM28,23h3v1h-3zM2,24h7v1h-7zM11,24h5v1h-5zM20,24h3v1h-3zM24,24h1v1h-1zM26,24h2v1h-2zM29,24h2v1h-2zM2,25h1v1h-1zM8,25h1v1h-1zM11,25h3v1h-3zM17,25h1v1h-1zM19,25h1v1h-1zM22,25h1v1h-1zM26,25h2v1h-2zM2,26h1v1h-1zM4,26h3v1h-3zM8,26h1v1h-1zM10,26h4v1h-4zM18,26h2v1h-2zM22,26h5v1h-5zM29,26h1v1h-1zM2,27h1v1h-1zM4,27h3v1h-3zM8,27h1v1h-1zM13,27h1v1h-1zM15,27h1v1h-1zM17,27h4v1h-4zM25,27h2v1h-2zM28,27h1v1h-1zM2,28h1v1h-1zM4,28h3v1h-3zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h4v1h-4zM17,28h2v1h-2zM20,28h1v1h-1zM22,28h2v1h-2zM25,28h3v1h-3zM30,28h1v1h-1zM2,29h1v1h-1zM8,29h1v1h-1zM14,29h2v1h-2zM18,29h2v1h-2zM21,29h4v1h-4zM29,29h1v1h-1zM2,30h7v1h-7zM10,30h3v1h-3zM15,30h1v1h-1zM17,30h2v1h-2zM20,30h3v1h-3zM24,30h2v1h-2zM29,30h2v1h-2z" fill="#0f172a"/></svg>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -704,7 +767,7 @@
                     </div>
                     <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3">
                         <span class="text-[10px] font-extrabold text-amber-700 uppercase block">Hardest Shift</span>
-                        <b id="statHardestShift" class="text-lg sm:text-2xl font-extrabold text-amber-90">—</b>
+                        <b id="statHardestShift" class="text-lg sm:text-2xl font-extrabold text-amber-900">—</b>
                     </div>
                 </div>
 
@@ -751,7 +814,7 @@
                     </div>
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-slate-900">म्हारो एग्जाम — Owner Admin CMS</h3>
-                        <p class="text-[11px] text-slate-500">CET 10+2 & Graduation Ready • Visual Symbol Picker • Date-Isolated Shifts</p>
+                        <p class="text-[11px] text-slate-500">Live OMR Dashboard • Safe Symbol Sync • Date-Isolated Shifts</p>
                     </div>
                 </div>
                 <button onclick="closeAdminCms()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center">
@@ -785,14 +848,74 @@
                     <button type="button" onclick="handleFirebaseLogout(); closeAdminCms();" class="text-[11px] font-extrabold text-rose-700 underline">Logout</button>
                 </div>
 
-                <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-extrabold">
-                    <button onclick="switchCmsTab('exams')" id="cmsTabBtnExams" class="py-2 px-3 rounded-xl bg-purple-800 text-white">1. Exams & Shifts</button>
-                    <button onclick="switchCmsTab('keys')" id="cmsTabBtnKeys" class="py-2 px-3 rounded-xl text-slate-700">2. Codes, Symbols & Keys</button>
-                    <button onclick="switchCmsTab('submissions')" id="cmsTabBtnSubmissions" class="py-2 px-3 rounded-xl text-slate-700">3. Saved Results</button>
+                <!-- 4 ADMIN TABS INCLUDING NEW LIVE DASHBOARD -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-2xl text-xs font-extrabold">
+                    <button onclick="switchCmsTab('dashboard')" id="cmsTabBtnDashboard" class="py-2 px-2.5 rounded-xl bg-purple-800 text-white"><i class="fa-solid fa-gauge-high mr-1"></i>1. Dashboard</button>
+                    <button onclick="switchCmsTab('exams')" id="cmsTabBtnExams" class="py-2 px-2.5 rounded-xl text-slate-700">2. Exams & Shifts</button>
+                    <button onclick="switchCmsTab('keys')" id="cmsTabBtnKeys" class="py-2 px-2.5 rounded-xl text-slate-700">3. Codes, Symbols & Keys</button>
+                    <button onclick="switchCmsTab('submissions')" id="cmsTabBtnSubmissions" class="py-2 px-2.5 rounded-xl text-slate-700">4. Saved Results</button>
                 </div>
 
-                <!-- TAB 1: EXAMS & DAY-BY-DAY SHIFTS CMS -->
-                <div id="cmsPanelExams" class="space-y-4">
+                <!-- TAB 1: OWNER LIVE ANALYTICS DASHBOARD -->
+                <div id="cmsPanelDashboard" class="space-y-4 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-purple-900 to-pink-700 text-white p-4 rounded-2xl shadow">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 block">MHARO EXAM LIVE MONITOR</span>
+                            <h4 class="text-base sm:text-lg font-extrabold">Website OMR Check Dashboard</h4>
+                            <p id="dashLastUpdatedText" class="text-[11px] text-pink-100">Loading live cloud statistics...</p>
+                        </div>
+                        <button type="button" onclick="loadOwnerDashboard()" class="bg-white/20 hover:bg-white/30 text-white font-extrabold px-3.5 py-2 rounded-xl border border-white/30 transition">
+                            <i class="fa-solid fa-rotate mr-1"></i> Refresh Stats
+                        </button>
+                    </div>
+
+                    <!-- 4 KPI Cards -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3.5 text-center">
+                            <span class="text-[10px] font-extrabold text-purple-700 uppercase block">Total OMR Checks</span>
+                            <b id="dashTotalOmrChecks" class="text-2xl sm:text-3xl font-extrabold text-purple-950 block mt-1">0</b>
+                            <span class="text-[10px] font-semibold text-slate-500">Quick + Login</span>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 text-center">
+                            <span class="text-[10px] font-extrabold text-emerald-700 uppercase block">Quick vs Login</span>
+                            <div class="text-sm sm:text-base font-extrabold text-emerald-950 mt-2">
+                                <span id="dashQuickChecks" class="text-emerald-700">0</span> <span class="text-slate-400">/</span> <span id="dashLoginChecks" class="text-purple-700">0</span>
+                            </div>
+                            <span class="text-[10px] font-semibold text-slate-500">Quick • Login Saved</span>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-center">
+                            <span class="text-[10px] font-extrabold text-amber-800 uppercase block">Today's Checks</span>
+                            <b id="dashTodayChecks" class="text-2xl sm:text-3xl font-extrabold text-amber-900 block mt-1">0</b>
+                            <span id="dashTodayDateLabel" class="text-[10px] font-semibold text-slate-500">Today</span>
+                        </div>
+                        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 text-center">
+                            <span class="text-[10px] font-extrabold text-sky-700 uppercase block">Answer Keys Ready</span>
+                            <b id="dashKeysUploaded" class="text-2xl sm:text-3xl font-extrabold text-sky-950 block mt-1">0</b>
+                            <span id="dashTotalPossibleSets" class="text-[10px] font-semibold text-slate-500">of 0 sets</span>
+                        </div>
+                    </div>
+
+                    <!-- Exam-wise Dashboard Breakdown -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                        <h5 class="text-xs font-extrabold uppercase tracking-wider text-purple-900">Exam-Wise Live Activity & Answer Key Status</h5>
+                        <div id="dashExamBreakdownList" class="space-y-2"></div>
+                    </div>
+
+                    <!-- Optional Quick-Check Counter Rule Note -->
+                    <div id="dashAnalyticsRuleBox" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <b class="text-amber-950"><i class="fa-solid fa-circle-info mr-1"></i> Quick OMR Checks (बिना लॉगिन) की लाइव गिनती चालू करने हेतु</b>
+                            <button type="button" onclick="copyAnalyticsRuleSnippet()" class="bg-amber-600 text-white font-extrabold px-2.5 py-1 rounded-lg text-[10px]">Copy Rule</button>
+                        </div>
+                        <p class="text-[11px] text-amber-900">Firebase Console → Firestore → Rules में नीचे दी गई 4 लाइनें जोड़कर Publish कर दें (Login Saved OMR पहले से गिनी जा रही हैं):</p>
+                        <pre class="bg-slate-900 text-emerald-300 p-2 rounded-xl text-[10px] overflow-x-auto font-mono">match /v2_analytics/{docId} {
+  allow read, write: if true;
+}</pre>
+                    </div>
+                </div>
+
+                <!-- TAB 2: EXAMS & DAY-BY-DAY SHIFTS CMS -->
+                <div id="cmsPanelExams" class="hidden space-y-4">
                     <div class="bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <h4 class="text-xs font-extrabold uppercase tracking-wider text-purple-900">Create / Edit Exam & Shifts</h4>
@@ -874,7 +997,7 @@
                     <div id="cmsExamListContainer" class="space-y-2"></div>
                 </div>
 
-                <!-- TAB 2: PER-DAY, PER-SHIFT, PER-SET PAPER CODE, SYMBOL & FULL EDITABLE ANSWER KEY -->
+                <!-- TAB 3: PER-DAY, PER-SHIFT, PER-SET PAPER CODE, SYMBOL & FULL EDITABLE ANSWER KEY -->
                 <div id="cmsPanelKeys" class="hidden space-y-3 text-xs">
                     <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-3">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -892,7 +1015,17 @@
                             </div>
                         </div>
 
-                        <!-- Quick Set Status Chips (Tap any chip to jump directly to that Set) -->
+                        <!-- 1-Click Safe CET 10+2 Symbol Sync (ONLY updates shiftSetMeta, 100% NEVER touches answerKeys!) -->
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-[11px] text-amber-950 font-semibold">
+                                <i class="fa-solid fa-shield-check text-emerald-600 mr-1"></i> <b>Safe Symbol Sync:</b> इस Exam के सभी 6 Shifts के ऑफिशियल Symbols अपडेट करें (आपकी सेव की हुई Answer Keys को बिल्कुल नहीं छेड़ा जाएगा)
+                            </div>
+                            <button type="button" onclick="syncOfficialCet102SymbolsSafely()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-[11px] shrink-0 shadow-xs">
+                                ⚡ Update CET 10+2 Symbols (Keys Safe)
+                            </button>
+                        </div>
+
+                        <!-- Quick Set Status Chips -->
                         <div class="bg-white p-2.5 rounded-xl border border-slate-200">
                             <div class="flex items-center justify-between mb-1.5">
                                 <span class="text-[10px] font-extrabold text-slate-500 uppercase">इस Shift के सभी Sets (टैप करके चुनें):</span>
@@ -924,10 +1057,10 @@
                                 </div>
                             </div>
 
-                            <!-- Collapsible Visual Categorized Symbol Picker (ALL RSSB CET 2026 Shifts 1–6 + Extra Symbols for Upcoming Exams) -->
-                            <div id="cmsSymbolPickerDrawer" class="bg-slate-50 border border-indigo-200 rounded-xl p-2.5 space-y-2.5">
+                            <!-- Collapsible Visual Categorized Symbol Picker -->
+                            <div id="cmsSymbolPickerDrawer" class="hidden bg-slate-50 border border-indigo-200 rounded-xl p-2.5 space-y-2.5">
                                 <div class="text-[10px] font-bold text-slate-600 flex items-center justify-between">
-                                    <span>किसी भी सिंबल पर टैप करके चुनें (Shift 1–6 + Extra CET Graduation Symbols)</span>
+                                    <span>किसी भी सिंबल पर टैप करके चुनें (Verified Shift 1–6 + Extra Symbols)</span>
                                     <button type="button" onclick="toggleSymbolPickerDrawer()" class="text-rose-600 font-extrabold">बंद करें ✕</button>
                                 </div>
                                 <div id="cmsSymbolCategoriesContainer" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
@@ -939,7 +1072,7 @@
                             Editing Isolated Shift Slot
                         </div>
 
-                        <!-- Editable Official Answer Key (Bulk Text + Clear/Reset + Question-by-Question Editor) -->
+                        <!-- Editable Official Answer Key -->
                         <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <label class="font-extrabold text-slate-800">Official Answer Key (A,B,C,D या DEL)</label>
@@ -953,7 +1086,7 @@
 
                             <textarea id="cmsAnswerKeyTextarea" oninput="onCmsTextareaLiveEdit()" rows="4" placeholder="A,B,C,D,A,C,DEL,B... (पूरी Key यहाँ पेस्ट करें या नीचे 1-1 प्रश्न एडिट करें)" class="w-full p-2.5 rounded-xl border-2 border-slate-300 focus:border-purple-600 outline-none font-mono text-xs uppercase bg-slate-50 focus:bg-white"></textarea>
 
-                            <!-- Collapsible 1-by-1 Question Editor for Quick Single-Question Edits -->
+                            <!-- Collapsible 1-by-1 Question Editor -->
                             <details id="visualKeyEditorDetails" class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
                                 <summary class="px-3 py-2 font-extrabold text-purple-900 cursor-pointer select-none flex items-center justify-between">
                                     <span><i class="fa-solid fa-sliders mr-1.5"></i> प्रश्न-वार (1-by-1) Answer Key एडिट करें</span>
@@ -970,7 +1103,7 @@
                     </div>
                 </div>
 
-                <!-- TAB 3: SAVED SUBMISSIONS VIEWER -->
+                <!-- TAB 4: SAVED SUBMISSIONS VIEWER -->
                 <div id="cmsPanelSubmissions" class="hidden space-y-3 text-xs">
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
                         <div>
@@ -994,7 +1127,7 @@
             getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
         import {
-            getFirestore, doc, setDoc, deleteDoc, collection, getDocs, query, where, serverTimestamp
+            getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, where, serverTimestamp, increment
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const OWNER_UID = 'UzIwO2gdBTPlITiv4T4Wn8nCayh2';
@@ -1012,58 +1145,48 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        const LOCAL_EXAMS_CACHE_KEY = 'mharo_exam_v2_exams_cache_v7';
+        const LOCAL_EXAMS_CACHE_KEY = 'mharo_exam_v2_exams_cache_v8';
 
-        // CATEGORIZED VISUAL SYMBOL LIBRARY (Carefully mapped from all 6 RSSB CET 10+2 screenshots + Extra for CET Graduation)
+        // EXACT VERIFIED SYMBOLS FROM RSSB CET 10+2 SCREENSHOTS (Shift 1–6) + EXTRA FOR CET GRADUATION
+        const OFFICIAL_CET102_SHIFTS_PRESET = [
+            { date: '2026-12-01', slot: 0, code: 'D347', syms: ['⇨', '△', '❂', '■', '◎', '❖', '⌘', '⤴\uFE0E', '★', '÷', '♥\uFE0E', '✛'] },
+            { date: '2026-12-01', slot: 1, code: '601P', syms: ['▲', '▼', '△', '▽', '◀', '▶', '◁', '▷', '◣', '◢', '◤', '⇨'] },
+            { date: '2026-12-02', slot: 2, code: '56Z',  syms: ['☑\uFE0E', '✎', '◉', '♣\uFE0E', '◈', '✂\uFE0E', '⊘', '✳\uFE0E', '▣', '❧', '☒', '✒\uFE0E'] },
+            { date: '2026-12-02', slot: 3, code: 'K1K2', syms: ['⇦', '⇨', '←', '→', '↑', '↓', '↖', '↗', '↙', '↘', '↔', '↕'] },
+            { date: '2026-12-03', slot: 4, code: 'X16Y', syms: ['✌\uFE0E', '🔔', '⊞', '✍\uFE0E', '☺\uFE0E', '👍', '✉\uFE0E', '⌛\uFE0E', '✋\uFE0E', '👎', '✎', '✟'] },
+            { date: '2026-12-03', slot: 5, code: '9KK',  syms: ['〰\uFE0E', '❋', '✣', '❖', '⚜\uFE0E', '✺', '❃', '✪', '❦', '❀', '✤', '❧'] }
+        ];
+
         const SYMBOL_CATEGORIES = [
-            {
-                title: 'Shift 1 (01 Dec • 10:00–12:30 • D347)',
-                symbols: ['⇨', '△', '☸', '■', '◎', '❖', '⌘', '↱', '★', '÷', '♥', '✚']
-            },
-            {
-                title: 'Shift 2 (01 Dec • 03:00–05:30 • 601P)',
-                symbols: ['▲', '▼', '△', '▽', '◀', '▶', '◁', '▷', '◣', '◢', '◤', '⇨']
-            },
-            {
-                title: 'Shift 3 (02 Dec • 10:00–12:30 • 56Z)',
-                symbols: ['☑', '✎', '◉', '♣', '◈', '✂', '⊘', '※', '回', '❧', '☒', '✏']
-            },
-            {
-                title: 'Shift 4 (02 Dec • 03:00–05:30 • K1K2)',
-                symbols: ['⇦', '⇨', '←', '→', '↑', '↓', '↖', '↗', '↙', '↘', '↔', '↕']
-            },
-            {
-                title: 'Shift 5 (03 Dec • 10:00–12:30 • X16Y)',
-                symbols: ['✌', '◬', '┼', '☜', '☺', '☛', '✉', '⌛', '✋', '℧', '✍', '✟']
-            },
-            {
-                title: 'Shift 6 (03 Dec • 03:00–05:30 • 9KK)',
-                symbols: ['〰', '❋', '✣', '◆', '☘', '✴', '✿', '✪', '❥', '❀', '✤', '✈']
-            },
+            { title: 'Shift 1 (01 Dec • 10:00–12:30 • D347)', symbols: OFFICIAL_CET102_SHIFTS_PRESET[0].syms },
+            { title: 'Shift 2 (01 Dec • 03:00–05:30 • 601P)', symbols: OFFICIAL_CET102_SHIFTS_PRESET[1].syms },
+            { title: 'Shift 3 (02 Dec • 10:00–12:30 • 56Z)',  symbols: OFFICIAL_CET102_SHIFTS_PRESET[2].syms },
+            { title: 'Shift 4 (02 Dec • 03:00–05:30 • K1K2)', symbols: OFFICIAL_CET102_SHIFTS_PRESET[3].syms },
+            { title: 'Shift 5 (03 Dec • 10:00–12:30 • X16Y)', symbols: OFFICIAL_CET102_SHIFTS_PRESET[4].syms },
+            { title: 'Shift 6 (03 Dec • 03:00–05:30 • 9KK)',  symbols: OFFICIAL_CET102_SHIFTS_PRESET[5].syms },
             {
                 title: 'Extra Symbols (For CET Graduation 16–18 Jan & Future Exams)',
-                symbols: ['☀', '☾', '♠', '♦', '●', '○', '□', '◇', '☆', '⚑', '⚐', '⬟', '⬡', '⊕', '⊗', '⊙', '⊞', '⊠', '⟁', '⟐', '♪', '♫', '⚡', '❄', '☂', '⚓', '⚖', '⚙', '⚿', '🔔', '🏆', '📚', '🔑', '🧩', '🔺', '🔻', '🔶', '🔷', '🟢', '🟣', '🟡', '🔴']
+                symbols: ['☀\uFE0E', '☾', '♠\uFE0E', '♦\uFE0E', '●', '○', '□', '◇', '☆', '⚑', '⚐', '⬟', '⬡', '⊕', '⊗', '⊙', '⊠', '⟁', '⟐', '♪', '♫', '⚡', '❄\uFE0E', '☂\uFE0E', '⚓', '⚖\uFE0E', '⚙\uFE0E', '☸', '✚', '※', '☜', '☞', '☝\uFE0E', '☟', '✈\uFE0E', '☘\uFE0E', '✿', '❥', '◬', '┼']
             }
         ];
 
-        const DEFAULT_SYMBOLS = ['⇨', '△', '☸', '■', '◎', '❖', '⌘', '↱', '★', '÷', '♥', '✚'];
+        const DEFAULT_SYMBOLS = OFFICIAL_CET102_SHIFTS_PRESET[0].syms;
 
-        // Pre-built exact metadata for CET 10+2 2026 (all 6 shifts × 12 sets)
         function buildDefaultCet102Meta() {
-            const shiftMap = [
-                { key: '2026-12-01__s1', name: 'Shift 1 (Morning)', date: '2026-12-01', code: 'D347', syms: ['⇨', '△', '☸', '■', '◎', '❖', '⌘', '↱', '★', '÷', '♥', '✚'] },
-                { key: '2026-12-01__s2', name: 'Shift 2 (Evening)', date: '2026-12-01', code: '601P', syms: ['▲', '▼', '△', '▽', '◀', '▶', '◁', '▷', '◣', '◢', '◤', '⇨'] },
-                { key: '2026-12-02__s3', name: 'Shift 3 (Morning)', date: '2026-12-02', code: '56Z', syms: ['☑', '✎', '◉', '♣', '◈', '✂', '⊘', '※', '回', '❧', '☒', '✏'] },
-                { key: '2026-12-02__s4', name: 'Shift 4 (Evening)', date: '2026-12-02', code: 'K1K2', syms: ['⇦', '⇨', '←', '→', '↑', '↓', '↖', '↗', '↙', '↘', '↔', '↕'] },
-                { key: '2026-12-03__s5', name: 'Shift 5 (Morning)', date: '2026-12-03', code: 'X16Y', syms: ['✌', '◬', '┼', '☜', '☺', '☛', '✉', '⌛', '✋', '℧', '✍', '✟'] },
-                { key: '2026-12-03__s6', name: 'Shift 6 (Evening)', date: '2026-12-03', code: '9KK', syms: ['〰', '❋', '✣', '◆', '☘', '✴', '✿', '✪', '❥', '❀', '✤', '✈'] }
+            const shiftDefs = [
+                { key: '2026-12-01__s1', name: 'Shift 1 (Morning)', date: '2026-12-01', preset: OFFICIAL_CET102_SHIFTS_PRESET[0] },
+                { key: '2026-12-01__s2', name: 'Shift 2 (Evening)', date: '2026-12-01', preset: OFFICIAL_CET102_SHIFTS_PRESET[1] },
+                { key: '2026-12-02__s3', name: 'Shift 3 (Morning)', date: '2026-12-02', preset: OFFICIAL_CET102_SHIFTS_PRESET[2] },
+                { key: '2026-12-02__s4', name: 'Shift 4 (Evening)', date: '2026-12-02', preset: OFFICIAL_CET102_SHIFTS_PRESET[3] },
+                { key: '2026-12-03__s5', name: 'Shift 5 (Morning)', date: '2026-12-03', preset: OFFICIAL_CET102_SHIFTS_PRESET[4] },
+                { key: '2026-12-03__s6', name: 'Shift 6 (Evening)', date: '2026-12-03', preset: OFFICIAL_CET102_SHIFTS_PRESET[5] }
             ];
             const meta = {};
-            shiftMap.forEach(sh => {
-                sh.syms.forEach((sym, i) => {
+            shiftDefs.forEach(sh => {
+                sh.preset.syms.forEach((sym, i) => {
                     const setName = `Set ${String(i + 1).padStart(2, '0')}`;
                     const storageKey = `${sh.date}__${sh.key}__${sh.name}_${setName}`;
-                    meta[storageKey] = { code: sh.code, symbol: sym };
+                    meta[storageKey] = { code: sh.preset.code, symbol: sym };
                 });
             });
             return meta;
@@ -1105,6 +1228,9 @@
         let currentOmrZoom = 1.0;
         let tempEditorShifts = [];
         let cmsWorkingKeyArray = [];
+        const OMR_DRAFT_STORAGE_KEY = 'mharo_exam_omr_draft_v1';
+        let lastBlankJumpIdx = -1;
+        let deferredPwaPrompt = null;
 
         // ==================== DATE-ISOLATED UNIQUE SHIFT KEY HELPERS ====================
         function getShiftStorageKey(exam, shiftUidOrName, setName) {
@@ -1219,6 +1345,32 @@
             return bestSet;
         }
 
+        function getTodayIsoIST() {
+            const now = new Date();
+            const istOffsetMs = 5.5 * 60 * 60 * 1000;
+            const istDate = new Date(now.getTime() + istOffsetMs);
+            return istDate.toISOString().slice(0, 10);
+        }
+
+        // Anonymous OMR Check Counter (1 lightweight write per check, ZERO personal info, Free Spark safe)
+        async function trackOmrCheckAnalytics(mode, examId) {
+            try {
+                const todayKey = `daily_${getTodayIsoIST()}`;
+                const examKey = `exam_${examId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+                const payload = {
+                    totalChecks: increment(1),
+                    [mode === 'login' ? 'loginChecks' : 'quickChecks']: increment(1),
+                    [todayKey]: increment(1),
+                    [examKey]: increment(1),
+                    updatedAt: serverTimestamp()
+                };
+                await setDoc(doc(db, 'v2_analytics', 'global'), payload, { merge: true });
+            } catch (err) {
+                // Silent fail if v2_analytics Firestore rule is not published yet
+                console.debug('Analytics counter skipped (publish v2_analytics rule to enable):', err?.code || err);
+            }
+        }
+
         // ==================== INITIALIZATION & CLOUD SYNC ====================
         async function initApp() {
             const cached = localStorage.getItem(LOCAL_EXAMS_CACHE_KEY);
@@ -1231,6 +1383,8 @@
             activeExam = examsList.find(e => e.active) || examsList[0];
             populateAllExamDropdowns();
             renderSymbolPickerCategories();
+            initPwaSupport();
+            checkAndShowSavedDraftBanner();
 
             onAuthStateChanged(auth, (user) => {
                 currentAuthUser = user || null;
@@ -1258,6 +1412,7 @@
                 const prevId = activeExam?.id;
                 activeExam = examsList.find(e => e.id === prevId) || examsList.find(e => e.active) || examsList[0];
                 populateAllExamDropdowns();
+                checkAndShowSavedDraftBanner();
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
                 badge.textContent = `Mharo Exam Live • ${examsList.filter(e => e.active).length} Active Exams`;
             } catch (err) {
@@ -1285,6 +1440,7 @@
                     resetExamEditorForm();
                     renderCmsExamList();
                     populateCmsKeySelectors();
+                    loadOwnerDashboard();
                 }
             } else {
                 loggedCard.classList.add('hidden');
@@ -1304,6 +1460,48 @@
             el.classList.remove('hidden');
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+        }
+
+        function copyTextFallback(text, successMsg) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast(successMsg);
+                }).catch(() => legacyCopyText(text, successMsg));
+            } else {
+                legacyCopyText(text, successMsg);
+            }
+        }
+
+        function legacyCopyText(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (e) {
+                showToast('Copy nahi ho paya — manually copy karein', true);
+            }
+            document.body.removeChild(ta);
+        }
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                if (a.parentNode) a.parentNode.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 2500);
         }
 
         function formatDisplayDate(iso) {
@@ -1415,7 +1613,7 @@
             populateLoginSetDropdown();
         }
 
-        // ==================== AUTHENTICATION (STUDENT & OWNER) ====================
+        // ==================== AUTHENTICATION ====================
         async function handleStudentEmailAuth(e) {
             e.preventDefault();
             const email = document.getElementById('authEmailInput').value.trim();
@@ -1457,7 +1655,7 @@
             showToast('Logged out');
         }
 
-        // ==================== START OMR SESSIONS (QUICK & LOGIN) ====================
+        // ==================== START OMR SESSIONS ====================
         function startQuickOmrSession() {
             const exId = document.getElementById('quickExamSelect').value;
             activeExam = examsList.find(e => e.id === exId) || examsList[0];
@@ -1470,7 +1668,8 @@
                 isAutoSet: chosenSet === 'AUTO',
                 name: 'QUICK OMR CHECK',
                 rollNo: 'GUEST',
-                category: 'General'
+                category: 'General',
+                countedOnce: false
             };
             launchOmrInputScreen();
         }
@@ -1489,13 +1688,15 @@
                 isAutoSet: chosenSet === 'AUTO',
                 name: typedName || currentAuthUser.email.split('@')[0].toUpperCase(),
                 rollNo: document.getElementById('loginRollNo').value.trim() || '—',
-                category: document.getElementById('loginCategory').value
+                category: document.getElementById('loginCategory').value,
+                countedOnce: false
             };
             launchOmrInputScreen();
         }
 
         function launchOmrInputScreen() {
             userOmrAnswers = new Array(Number(activeExam.totalQuestions)).fill(null);
+            lastBlankJumpIdx = -1;
             refreshActiveBannerUI();
             renderOmrEntryGrid();
 
@@ -1548,6 +1749,7 @@
             document.getElementById('candidateProfileCard').classList.add('hidden');
             document.getElementById('step2OmrEntrySection').classList.add('hidden');
             document.getElementById('step3ScoreCardSection').classList.add('hidden');
+            checkAndShowSavedDraftBanner();
         }
 
         // ==================== SET & SHIFT DROPDOWN MODAL ====================
@@ -1582,11 +1784,159 @@
             if (!document.getElementById('step3ScoreCardSection').classList.contains('hidden')) {
                 calculateAndShowScoreCard();
             } else {
+                saveOmrAutoDraft();
                 showToast(setName === 'AUTO' ? 'Set Mode: Auto-Detect Selected' : `Selected: ${setName}`);
             }
         }
 
-        // ==================== OMR BUBBLE ENTRY GRID ====================
+        // ==================== PWA INSTALL & SERVICE WORKER ====================
+        function initPwaSupport() {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPwaPrompt = e;
+                const btn = document.getElementById('btnPwaInstall');
+                if (btn) btn.classList.remove('hidden');
+            });
+            window.addEventListener('appinstalled', () => {
+                deferredPwaPrompt = null;
+                const btn = document.getElementById('btnPwaInstall');
+                if (btn) btn.classList.add('hidden');
+                showToast('Mharo Exam App install ho gaya!');
+            });
+            // Subtle protection if student accidentally presses back/refresh while filling OMR
+            window.addEventListener('beforeunload', (e) => {
+                const inStep2 = !document.getElementById('step2OmrEntrySection')?.classList.contains('hidden');
+                const hasFilled = Array.isArray(userOmrAnswers) && userOmrAnswers.some(a => a !== null);
+                if (inStep2 && hasFilled) {
+                    saveOmrAutoDraft();
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+        }
+
+        async function triggerPwaInstall() {
+            if (!deferredPwaPrompt) {
+                showToast('Chrome menu (⋮) → "Add to Home screen" par tap karein!');
+                return;
+            }
+            deferredPwaPrompt.prompt();
+            const choice = await deferredPwaPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+                showToast('Mharo Exam App install ho raha hai...');
+            }
+            deferredPwaPrompt = null;
+            const btn = document.getElementById('btnPwaInstall');
+            if (btn) btn.classList.add('hidden');
+        }
+
+        // ==================== OMR AUTO-DRAFT SAVE & RESUME ====================
+        function saveOmrAutoDraft() {
+            if (!activeSession || !activeExam || !Array.isArray(userOmrAnswers)) return;
+            const filledCount = userOmrAnswers.filter(a => a !== null).length;
+            const ind = document.getElementById('draftSavedIndicator');
+            if (filledCount === 0) {
+                clearSavedOmrDraft(true);
+                if (ind) ind.classList.add('hidden');
+                return;
+            }
+            try {
+                const draft = {
+                    examId: activeExam.id,
+                    examName: activeExam.name,
+                    totalQuestions: Number(activeExam.totalQuestions),
+                    session: activeSession,
+                    answers: userOmrAnswers,
+                    filledCount,
+                    savedAt: Date.now()
+                };
+                localStorage.setItem(OMR_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+                if (ind) {
+                    ind.classList.remove('hidden');
+                    ind.innerHTML = `<i class="fa-solid fa-floppy-disk mr-1"></i>Draft Saved (${filledCount})`;
+                }
+            } catch (e) {}
+        }
+
+        function clearSavedOmrDraft(silent = false) {
+            try { localStorage.removeItem(OMR_DRAFT_STORAGE_KEY); } catch (e) {}
+            const card = document.getElementById('omrDraftResumeCard');
+            if (card) card.classList.add('hidden');
+            const ind = document.getElementById('draftSavedIndicator');
+            if (ind) ind.classList.add('hidden');
+            if (!silent) showToast('Saved OMR Draft हटा दिया गया');
+        }
+
+        function discardSavedOmrDraft() {
+            clearSavedOmrDraft(false);
+        }
+
+        function checkAndShowSavedDraftBanner() {
+            const card = document.getElementById('omrDraftResumeCard');
+            if (!card) return;
+            try {
+                const raw = localStorage.getItem(OMR_DRAFT_STORAGE_KEY);
+                if (!raw) { card.classList.add('hidden'); return; }
+                const draft = JSON.parse(raw);
+                if (!draft || !Array.isArray(draft.answers) || !draft.answers.some(a => a !== null)) {
+                    card.classList.add('hidden');
+                    return;
+                }
+                const ex = examsList.find(e => e.id === draft.examId) || examsList[0];
+                if (!ex) { card.classList.add('hidden'); return; }
+                const filledCount = draft.answers.filter(a => a !== null).length;
+                const sObj = getShiftObject(ex, draft.session?.shiftKey || '');
+                const timeStr = draft.savedAt
+                    ? new Date(draft.savedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+                    : '';
+                document.getElementById('draftResumeExamTitle').textContent = `${ex.name} • ${sObj.name}${sObj.date ? ' (' + formatDisplayDate(sObj.date) + ')' : ''}`;
+                document.getElementById('draftResumeMeta').textContent = `${filledCount} / ${draft.answers.length} गोले भरे हुए हैं${timeStr ? ' • Saved at ' + timeStr : ''}`;
+                card.classList.remove('hidden');
+            } catch (e) {
+                card.classList.add('hidden');
+            }
+        }
+
+        function resumeSavedOmrDraft() {
+            try {
+                const raw = localStorage.getItem(OMR_DRAFT_STORAGE_KEY);
+                if (!raw) return showToast('Koi saved draft nahi mila!', true);
+                const draft = JSON.parse(raw);
+                const ex = examsList.find(e => e.id === draft.examId) || examsList[0];
+                if (!ex) return showToast('Exam nahi mila!', true);
+
+                activeExam = ex;
+                activeSession = {
+                    ...(draft.session || {}),
+                    examId: ex.id,
+                    countedOnce: false
+                };
+                const totalQ = Number(ex.totalQuestions);
+                userOmrAnswers = new Array(totalQ).fill(null);
+                for (let i = 0; i < Math.min(totalQ, (draft.answers || []).length); i++) {
+                    userOmrAnswers[i] = draft.answers[i] ?? null;
+                }
+                lastBlankJumpIdx = -1;
+
+                refreshActiveBannerUI();
+                renderOmrEntryGrid();
+                saveOmrAutoDraft();
+
+                document.getElementById('step1StartSection').classList.add('hidden');
+                document.getElementById('candidateProfileCard').classList.remove('hidden');
+                document.getElementById('step2OmrEntrySection').classList.remove('hidden');
+                document.getElementById('step3ScoreCardSection').classList.add('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                showToast(`Saved Draft Restore हो गया (${userOmrAnswers.filter(a => a !== null).length} गोले सुरक्षित)!`);
+            } catch (e) {
+                showToast('Draft restore karne mein error aaya', true);
+            }
+        }
+
+        // ==================== OMR BUBBLE ENTRY GRID & JUMP TO BLANK ====================
         function renderOmrEntryGrid() {
             const container = document.getElementById('omrEntryBlocksGrid');
             const totalQ = Number(activeExam.totalQuestions);
@@ -1600,7 +1950,7 @@
                     const idx = q - 1;
                     const chosen = userOmrAnswers[idx];
                     rowsHtml += `
-                    <div class="flex items-center justify-between py-1.5 px-2.5 hover:bg-pink-50/70">
+                    <div id="omrRow_${idx}" class="omr-q-row flex items-center justify-between py-1.5 px-2.5 hover:bg-pink-50/70 transition-all duration-300">
                         <span class="w-8 font-mono text-xs font-extrabold text-pink-950">${String(q).padStart(2, '0')}</span>
                         <div class="flex items-center gap-1.5">
                             ${opts.map(o => {
@@ -1624,7 +1974,37 @@
                 const btn = document.getElementById(`ent_${qIdx}_${o}`);
                 if (btn) btn.classList.toggle('filled', userOmrAnswers[qIdx] === o);
             });
+            const rowEl = document.getElementById(`omrRow_${qIdx}`);
+            if (rowEl) rowEl.classList.remove('omr-row-highlight');
             updateOmrLiveCounters();
+            saveOmrAutoDraft();
+        }
+
+        function jumpToNextBlankQuestion() {
+            const blankIndices = [];
+            for (let i = 0; i < userOmrAnswers.length; i++) {
+                if (userOmrAnswers[i] === null) blankIndices.push(i);
+            }
+            if (blankIndices.length === 0) {
+                lastBlankJumpIdx = -1;
+                showToast('बढ़िया! कोई खाली प्रश्न नहीं बचा है।');
+                return;
+            }
+
+            let nextPos = blankIndices.findIndex(idx => idx > lastBlankJumpIdx);
+            if (nextPos === -1) nextPos = 0;
+            const targetIdx = blankIndices[nextPos];
+            lastBlankJumpIdx = targetIdx;
+
+            document.querySelectorAll('.omr-row-highlight').forEach(el => el.classList.remove('omr-row-highlight'));
+            const rowEl = document.getElementById(`omrRow_${targetIdx}`);
+            if (rowEl) {
+                rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                rowEl.classList.add('omr-row-highlight');
+                clearTimeout(window._blankHighlightTimer);
+                window._blankHighlightTimer = setTimeout(() => rowEl.classList.remove('omr-row-highlight'), 2400);
+            }
+            showToast(`Q.${String(targetIdx + 1).padStart(2, '0')} खाली है (${nextPos + 1} / ${blankIndices.length} Blank)`);
         }
 
         function updateOmrLiveCounters() {
@@ -1638,6 +2018,17 @@
             document.getElementById('miniCountAtt').textContent = att;
             document.getElementById('miniCountE').textContent = mE;
             document.getElementById('miniCountBlank').textContent = blank;
+
+            const jumpCountEl = document.getElementById('jumpBlankBtnCount');
+            const jumpBtn = document.getElementById('btnJumpBlank');
+            if (jumpCountEl) jumpCountEl.textContent = blank;
+            if (jumpBtn) {
+                if (blank === 0) {
+                    jumpBtn.className = 'text-xs font-extrabold bg-emerald-600 text-white px-3 py-1.5 rounded-xl shadow-xs transition';
+                } else {
+                    jumpBtn.className = 'text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl shadow-xs transition';
+                }
+            }
 
             const maxAllowed = Number(activeExam.maxBlanks ?? Math.round(Number(activeExam.totalQuestions) * 0.10));
             const pill = document.getElementById('emptyRowsPill');
@@ -1658,13 +2049,17 @@
                 if (a === null) { count++; return 'E'; }
                 return a;
             });
+            lastBlankJumpIdx = -1;
             renderOmrEntryGrid();
+            saveOmrAutoDraft();
             showToast(`${count} खाली गोलों में Option E भर दिया गया!`);
         }
 
         function clearAllOMR() {
             userOmrAnswers = new Array(Number(activeExam.totalQuestions)).fill(null);
+            lastBlankJumpIdx = -1;
             renderOmrEntryGrid();
+            clearSavedOmrDraft(true);
             showToast('OMR Cleared');
         }
 
@@ -1674,7 +2069,7 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // ==================== SCORE CALCULATION, AUTO-DETECT & CONDITIONAL SAVE ====================
+        // ==================== SCORE CALCULATION, ANALYTICS TRACKING & SAVE ====================
         async function calculateAndShowScoreCard() {
             if (!activeSession || !activeExam) return;
 
@@ -1729,6 +2124,12 @@
             const negBlank = blank * negBlankUnit;
             const totalLost = negWrong + negBlank;
             const rawMarks = +(posScore + delBonus - totalLost).toFixed(4);
+
+            // Track anonymous OMR check count once per session for Owner Dashboard
+            if (!activeSession.countedOnce) {
+                activeSession.countedOnce = true;
+                trackOmrCheckAnalytics(activeSession.mode, activeExam.id);
+            }
 
             let savedToHistory = false;
             if (activeSession.mode === 'login' && currentAuthUser) {
@@ -1799,6 +2200,7 @@
             renderHighPrecisionFourColOmr(rows);
             resetOmrZoom();
 
+            clearSavedOmrDraft(true);
             document.getElementById('step2OmrEntrySection').classList.add('hidden');
             document.getElementById('step3ScoreCardSection').classList.remove('hidden');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1864,7 +2266,16 @@
             document.getElementById('calcDelVal').textContent = `+${r.delBonus.toFixed(4)}`;
             document.getElementById('calcFinalVal').textContent = r.rawScore.toFixed(4);
 
+            // Populate OMR sheet visible + export headers & footers
             document.getElementById('omrCompTitle').textContent = `Your OMR and the Key | ${r.resolvedSet} (${r.paperCode} ${r.setSymbol})`;
+            document.getElementById('omrExpExamTitle').textContent = `${r.exam.name} • OMR Analysis Sheet`;
+            document.getElementById('omrExpMetaLine').textContent = `${formatShiftFullLabel(r.exam, s.shiftKey)} • ${r.resolvedSet} (Code: ${r.paperCode} ${r.setSymbol}) • ${s.name}`;
+            document.getElementById('omrExpScoreBadge').textContent = `Raw: ${r.rawScore.toFixed(2)} / ${r.maxMarks}`;
+            document.getElementById('omrFootRight').textContent = r.correct;
+            document.getElementById('omrFootWrong').textContent = r.wrong;
+            document.getElementById('omrFootE').textContent = r.markedE;
+            document.getElementById('omrFootBlank').textContent = r.blank;
+
             document.getElementById('sumRight').textContent = r.correct;
             document.getElementById('sumWrong').textContent = r.wrong;
             document.getElementById('sumE').textContent = r.markedE;
@@ -1940,7 +2351,7 @@
             document.getElementById('omrZoomPct').textContent = '100%';
         }
 
-        // ==================== EXPORT & SHARE ====================
+        // ==================== RELIABLE MOBILE EXPORT, DOWNLOAD & SHARE ====================
         function copyScoreCardSummary() {
             const r = lastScoreReport;
             if (!r) return;
@@ -1951,7 +2362,7 @@
                 `📊 Raw Marks: ${r.rawScore.toFixed(4)} / ${r.maxMarks}\n` +
                 `✅ Right: ${r.correct} | ❌ Wrong: ${r.wrong} | 🔵 E: ${r.markedE}\n` +
                 `🔗 अपना OMR चेक करें: https://mharo-exam.vercel.app`;
-            navigator.clipboard?.writeText(text).then(() => showToast('Score Card & Link copied!'));
+            copyTextFallback(text, 'Score Card & Link copied!');
         }
 
         async function shareScoreCardSummary() {
@@ -1959,48 +2370,135 @@
             if (!r) return;
             const text = `🏆 *म्हारो एग्जाम (Mharo Exam)*\n📘 *${r.exam.name}*\n📄 *${formatShiftFullLabel(r.exam, r.session.shiftKey)} | ${r.resolvedSet} (${r.paperCode} ${r.setSymbol})*\n📊 Raw Marks: *${r.rawScore.toFixed(4)} / ${r.maxMarks}*\n🔗 अपना OMR चेक करें: https://mharo-exam.vercel.app`;
             if (navigator.share) {
-                try { await navigator.share({ title: 'म्हारो एग्जाम Score Card', text, url: 'https://mharo-exam.vercel.app' }); return; } catch (e) {}
+                try {
+                    await navigator.share({ title: 'म्हारो एग्जाम Score Card', text, url: 'https://mharo-exam.vercel.app' });
+                    return;
+                } catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                }
             }
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         }
 
+        function printScoreCardSafe() {
+            try {
+                window.print();
+            } catch (e) {
+                showToast('Is browser mein Print support nahi hai — Save Card PNG use karein!', true);
+            }
+        }
+
         async function downloadScoreCardPng() {
             const el = document.getElementById('scoreCardExportBox');
-            if (!el || typeof html2canvas === 'undefined') return;
-            showToast('Generating 2x HD Score Card...');
-            const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-            const a = document.createElement('a');
-            a.href = canvas.toDataURL('image/png');
-            a.download = `MharoExam_ScoreCard_${lastScoreReport?.paperCode || 'OMR'}.png`;
-            a.click();
-            showToast('Score Card PNG Downloaded!');
+            if (!el || typeof html2canvas === 'undefined') {
+                return showToast('Export library abhi load ho rahi hai, 2 second baad try karein!', true);
+            }
+            showToast('Generating HD Score Card PNG...');
+            try {
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+                const targetWidth = Math.max(el.offsetWidth, 440);
+                const canvas = await html2canvas(el, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    logging: false,
+                    scrollX: 0,
+                    scrollY: -window.scrollY,
+                    width: targetWidth,
+                    windowWidth: Math.max(window.innerWidth, targetWidth + 32),
+                    onclone: (clonedDoc) => {
+                        const clonedBox = clonedDoc.getElementById('scoreCardExportBox');
+                        if (clonedBox) {
+                            clonedBox.style.width = targetWidth + 'px';
+                            clonedBox.style.overflow = 'visible';
+                        }
+                    }
+                });
+                const fname = `MharoExam_ScoreCard_${lastScoreReport?.paperCode || 'OMR'}.png`;
+                canvas.toBlob((blob) => {
+                    if (!blob) return showToast('PNG banane mein error aaya!', true);
+                    triggerBlobDownload(blob, fname);
+                    showToast('Score Card PNG Download ho gaya!');
+                }, 'image/png');
+            } catch (err) {
+                console.error('ScoreCard PNG error:', err);
+                showToast('Download error: ' + (err.message || 'Dobara try karein'), true);
+            }
         }
 
         async function exportOmrHtml2Canvas(mode) {
             const el = document.getElementById('omrCaptureArea');
-            if (!el || typeof html2canvas === 'undefined') return;
-            showToast('Generating 2x HD OMR Image...');
+            if (!el || typeof html2canvas === 'undefined') {
+                return showToast('Export library abhi load ho rahi hai!', true);
+            }
+            showToast('Generating Full 4-Column HD OMR Image...');
             const prevZoom = currentOmrZoom;
             resetOmrZoom();
-            const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-            if (prevZoom !== 1.0) adjustOmrZoom(prevZoom - 1.0);
 
-            canvas.toBlob(async (blob) => {
-                if (!blob) return;
-                if (mode === 'share' && navigator.canShare) {
-                    const file = new File([blob], `MharoExam_OMR_${lastScoreReport?.paperCode || 'Sheet'}.png`, { type: 'image/png' });
-                    if (navigator.canShare({ files: [file] })) {
-                        try { await navigator.share({ files: [file], title: 'म्हारो एग्जाम OMR' }); return; } catch (e) {}
-                    }
+            try {
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
                 }
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `MharoExam_OMR_${lastScoreReport?.paperCode || 'Sheet'}.png`;
-                a.click();
-                URL.revokeObjectURL(url);
-                showToast('2x HD OMR PNG Downloaded!');
-            }, 'image/png');
+                const fullWidth = Math.max(el.scrollWidth, 840);
+                const canvas = await html2canvas(el, {
+                    scale: 1.8,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    logging: false,
+                    width: fullWidth,
+                    windowWidth: fullWidth + 40,
+                    scrollX: 0,
+                    scrollY: 0,
+                    onclone: (clonedDoc) => {
+                        const outer = clonedDoc.getElementById('omrScrollOuter');
+                        const area = clonedDoc.getElementById('omrCaptureArea');
+                        const zoomBox = clonedDoc.getElementById('omrZoomContainer');
+                        if (outer) {
+                            outer.style.overflow = 'visible';
+                            outer.style.width = fullWidth + 'px';
+                        }
+                        if (area) {
+                            area.style.width = fullWidth + 'px';
+                            area.style.minWidth = fullWidth + 'px';
+                            area.style.overflow = 'visible';
+                        }
+                        if (zoomBox) {
+                            zoomBox.style.transform = 'scale(1)';
+                            zoomBox.style.width = '100%';
+                        }
+                    }
+                });
+
+                if (prevZoom !== 1.0) adjustOmrZoom(prevZoom - 1.0);
+
+                const fname = `MharoExam_OMR_${lastScoreReport?.paperCode || 'Sheet'}.png`;
+                canvas.toBlob(async (blob) => {
+                    if (!blob) return showToast('OMR PNG banane mein error aaya!', true);
+                    if (mode === 'share' && navigator.share && navigator.canShare) {
+                        const file = new File([blob], fname, { type: 'image/png' });
+                        if (navigator.canShare({ files: [file] })) {
+                            try {
+                                await navigator.share({
+                                    files: [file],
+                                    title: 'म्हारो एग्जाम OMR Analysis',
+                                    text: 'Apna OMR check karein: https://mharo-exam.vercel.app'
+                                });
+                                return;
+                            } catch (e) {
+                                if (e && e.name === 'AbortError') return;
+                            }
+                        }
+                    }
+                    triggerBlobDownload(blob, fname);
+                    showToast(mode === 'share' ? 'OMR Image Download ho gayi — ab WhatsApp par share karein!' : 'HD OMR PNG Download ho gayi!');
+                }, 'image/png');
+            } catch (err) {
+                if (prevZoom !== 1.0) adjustOmrZoom(prevZoom - 1.0);
+                console.error('OMR PNG error:', err);
+                showToast('OMR Export error: ' + (err.message || 'Dobara try karein'), true);
+            }
         }
 
         // ==================== TAB 2: USER SAVED EXAM HISTORY ====================
@@ -2104,7 +2602,96 @@
             document.getElementById('statHardestShift').textContent = hardestName;
         }
 
-        // ==================== VISUAL SYMBOL PICKER ====================
+        // ==================== OWNER LIVE DASHBOARD ====================
+        async function loadOwnerDashboard() {
+            const todayIso = getTodayIsoIST();
+            document.getElementById('dashTodayDateLabel').textContent = formatDisplayDate(todayIso);
+            document.getElementById('dashLastUpdatedText').textContent = 'Refreshing live stats...';
+
+            let analyticsDoc = null;
+            let analyticsAccessible = true;
+            try {
+                const aSnap = await getDoc(doc(db, 'v2_analytics', 'global'));
+                if (aSnap.exists()) analyticsDoc = aSnap.data();
+            } catch (err) {
+                analyticsAccessible = false;
+            }
+
+            let allResults = [];
+            try {
+                const rSnap = await getDocs(collection(db, 'v2_user_results'));
+                rSnap.forEach(d => allResults.push(d.data()));
+            } catch (err) {}
+
+            // Show helper rule box only if v2_analytics is blocked or not yet written
+            document.getElementById('dashAnalyticsRuleBox').classList.toggle('hidden', analyticsAccessible && analyticsDoc !== null);
+
+            const loginSavedCount = allResults.length;
+            const quickCount = Number(analyticsDoc?.quickChecks || 0);
+            const totalChecks = Math.max(Number(analyticsDoc?.totalChecks || 0), quickCount + loginSavedCount);
+            const todayChecks = Number(analyticsDoc?.[`daily_${todayIso}`] || 0);
+
+            // Count uploaded answer keys across all exams
+            let totalUploadedKeys = 0;
+            let totalPossibleSets = 0;
+            const examCardsHtml = examsList.map(ex => {
+                const shifts = ex.shifts || [];
+                const numSets = Number(ex.numSets) || 12;
+                let exKeys = 0;
+                const exPossible = shifts.length * numSets;
+                shifts.forEach(s => {
+                    const sVal = getShiftOptionValue(s);
+                    for (let i = 1; i <= numSets; i++) {
+                        if (hasSavedAnswerKey(ex, sVal, `Set ${String(i).padStart(2, '0')}`)) exKeys++;
+                    }
+                });
+                totalUploadedKeys += exKeys;
+                totalPossibleSets += exPossible;
+
+                const exSubs = allResults.filter(r => r.examId === ex.id);
+                const safeExKey = `exam_${ex.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+                const exTracked = Number(analyticsDoc?.[safeExKey] || 0);
+                const exTotalChecks = Math.max(exTracked, exSubs.length);
+                const exAvg = exSubs.length ? (exSubs.reduce((acc, s) => acc + Number(s.rawMarks || 0), 0) / exSubs.length).toFixed(2) : '—';
+                const exMax = exSubs.length ? Math.max(...exSubs.map(s => Number(s.rawMarks || 0))).toFixed(2) : '—';
+
+                return `
+                <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <b class="text-slate-900 text-xs sm:text-sm">${ex.name}</b>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${ex.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${ex.active ? 'ACTIVE' : 'HIDDEN'}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-600 mt-1 flex flex-wrap gap-2">
+                            <span>Keys: <b class="text-purple-800">${exKeys} / ${exPossible}</b></span>
+                            <span>• Saved Sheets: <b>${exSubs.length}</b></span>
+                            <span>• Avg: <b>${exAvg}</b></span>
+                            <span>• Highest: <b class="text-emerald-700">${exMax}</b></span>
+                        </div>
+                    </div>
+                    <div class="bg-purple-50 border border-purple-200 rounded-xl px-3 py-1.5 text-center shrink-0">
+                        <span class="text-[9px] font-extrabold text-purple-700 uppercase block">Total Checks</span>
+                        <b class="text-base font-extrabold text-purple-950">${exTotalChecks.toLocaleString('en-IN')}</b>
+                    </div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('dashTotalOmrChecks').textContent = totalChecks.toLocaleString('en-IN');
+            document.getElementById('dashQuickChecks').textContent = quickCount.toLocaleString('en-IN');
+            document.getElementById('dashLoginChecks').textContent = loginSavedCount.toLocaleString('en-IN');
+            document.getElementById('dashTodayChecks').textContent = todayChecks.toLocaleString('en-IN');
+            document.getElementById('dashKeysUploaded').textContent = totalUploadedKeys.toLocaleString('en-IN');
+            document.getElementById('dashTotalPossibleSets').textContent = `of ${totalPossibleSets} sets`;
+            document.getElementById('dashExamBreakdownList').innerHTML = examCardsHtml || '<p class="text-slate-400">No exams yet.</p>';
+            document.getElementById('dashLastUpdatedText').textContent = `Live sync complete • ${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
+        }
+
+        function copyAnalyticsRuleSnippet() {
+            const snippet = `match /v2_analytics/{docId} {\n  allow read, write: if true;\n}`;
+            copyTextFallback(snippet, 'Firestore Rule snippet copied!');
+        }
+
+        // ==================== VISUAL SYMBOL PICKER & SAFE CET 10+2 SYNC ====================
         function renderSymbolPickerCategories() {
             const container = document.getElementById('cmsSymbolCategoriesContainer');
             if (!container) return;
@@ -2129,6 +2716,58 @@
             document.getElementById('cmsSymbolPickerDrawer').classList.toggle('hidden');
         }
 
+        // 100% SAFE SYMBOL SYNC: Updates ONLY shiftSetMeta with { merge: true }, NEVER touches answerKeys!
+        async function syncOfficialCet102SymbolsSafely() {
+            if (!currentAuthUser || currentAuthUser.uid !== OWNER_UID) {
+                return showToast('Owner Login Required!', true);
+            }
+            const ex = examsList.find(e => e.id === document.getElementById('cmsKeyExamSelect').value);
+            if (!ex) return;
+
+            const shifts = ex.shifts || [];
+            if (!shifts.length) return showToast('Is exam mein koi shift nahi hai!', true);
+
+            const updatedMeta = JSON.parse(JSON.stringify(ex.shiftSetMeta || {}));
+            let updatedCount = 0;
+
+            shifts.forEach((s, idx) => {
+                // Match shift to official CET 10+2 preset by date + morning/evening OR by shift index 0..5
+                const nameLow = `${s.name || ''} ${s.session || ''}`.toLowerCase();
+                const isEvening = nameLow.includes('evening') || nameLow.includes('03:00') || nameLow.includes('3:00') || nameLow.includes('shift 2') || nameLow.includes('shift 4') || nameLow.includes('shift 6');
+                let preset = null;
+                if (s.date === '2026-12-01') preset = OFFICIAL_CET102_SHIFTS_PRESET[isEvening ? 1 : 0];
+                else if (s.date === '2026-12-02') preset = OFFICIAL_CET102_SHIFTS_PRESET[isEvening ? 3 : 2];
+                else if (s.date === '2026-12-03') preset = OFFICIAL_CET102_SHIFTS_PRESET[isEvening ? 5 : 4];
+                else if (idx < OFFICIAL_CET102_SHIFTS_PRESET.length) preset = OFFICIAL_CET102_SHIFTS_PRESET[idx];
+
+                if (!preset) return;
+
+                const shiftVal = getShiftOptionValue(s);
+                const numSets = Math.min(Number(ex.numSets) || 12, preset.syms.length);
+                for (let i = 0; i < numSets; i++) {
+                    const setName = `Set ${String(i + 1).padStart(2, '0')}`;
+                    const primaryKey = getShiftStorageKey(ex, shiftVal, setName);
+                    const legacyKey = `${s.name}_${setName}`;
+                    const existingCode = updatedMeta[primaryKey]?.code || updatedMeta[legacyKey]?.code;
+                    updatedMeta[primaryKey] = {
+                        code: (existingCode && existingCode !== 'CODE') ? existingCode : preset.code,
+                        symbol: preset.syms[i]
+                    };
+                    updatedCount++;
+                }
+            });
+
+            try {
+                // CRITICAL SAFETY: Only write { shiftSetMeta } with merge: true — answerKeys untouched in Firestore!
+                await setDoc(doc(db, 'v2_exams', ex.id), { shiftSetMeta: updatedMeta }, { merge: true });
+                await fetchCloudExams();
+                onCmsKeySelectionChange(false);
+                showToast(`✅ ${updatedCount} Sets ke Symbols safely update ho gaye (Answer Keys 100% safe hain)!`);
+            } catch (err) {
+                showToast('Symbol sync error: ' + err.message, true);
+            }
+        }
+
         // ==================== OWNER ADMIN CMS ====================
         function openAdminCms() {
             document.getElementById('adminCmsModal').classList.remove('hidden');
@@ -2139,12 +2778,13 @@
         }
 
         function switchCmsTab(tab) {
-            ['exams', 'keys', 'submissions'].forEach(t => {
+            ['dashboard', 'exams', 'keys', 'submissions'].forEach(t => {
                 const cap = t.charAt(0).toUpperCase() + t.slice(1);
                 document.getElementById(`cmsPanel${cap}`).classList.toggle('hidden', t !== tab);
                 const btn = document.getElementById(`cmsTabBtn${cap}`);
-                if (btn) btn.className = t === tab ? 'py-2 px-3 rounded-xl bg-purple-800 text-white' : 'py-2 px-3 rounded-xl text-slate-700';
+                if (btn) btn.className = t === tab ? 'py-2 px-2.5 rounded-xl bg-purple-800 text-white' : 'py-2 px-2.5 rounded-xl text-slate-700';
             });
+            if (tab === 'dashboard') loadOwnerDashboard();
             if (tab === 'keys') populateCmsKeySelectors();
             if (tab === 'submissions') loadAdminSubmissionsList();
         }
@@ -2290,7 +2930,7 @@
             };
 
             try {
-                await setDoc(doc(db, 'v2_exams', editId), examDoc);
+                await setDoc(doc(db, 'v2_exams', editId), examDoc, { merge: true });
                 await fetchCloudExams();
                 renderCmsExamList();
                 populateCmsKeySelectors();
@@ -2323,14 +2963,14 @@
         async function toggleExamActive(id) {
             const ex = examsList.find(e => e.id === id);
             if (!ex) return;
-            ex.active = !ex.active;
-            await setDoc(doc(db, 'v2_exams', id), { ...ex, updatedAt: serverTimestamp() });
+            await setDoc(doc(db, 'v2_exams', id), { active: !ex.active, updatedAt: serverTimestamp() }, { merge: true });
             await fetchCloudExams();
             renderCmsExamList();
         }
 
         async function deleteExamFromCms(id) {
             if (examsList.length <= 1) return showToast('कम से कम एक परीक्षा रहना ज़रूरी है!', true);
+            if (!confirm('Kya aap sach me is exam ko delete karna chahte hain?')) return;
             await deleteDoc(doc(db, 'v2_exams', id));
             await fetchCloudExams();
             renderCmsExamList();
@@ -2496,20 +3136,19 @@
             if (!newCode) return showToast('पहले Paper Code लिखें!', true);
 
             const numSets = Number(ex.numSets) || 12;
-            if (!ex.shiftSetMeta) ex.shiftSetMeta = {};
+            const updatedMeta = JSON.parse(JSON.stringify(ex.shiftSetMeta || {}));
             for (let i = 1; i <= numSets; i++) {
                 const sName = `Set ${String(i).padStart(2, '0')}`;
                 const primaryKey = getShiftStorageKey(ex, shiftKey, sName);
                 const existingMeta = getSetMeta(ex, shiftKey, sName);
-                ex.shiftSetMeta[primaryKey] = {
+                updatedMeta[primaryKey] = {
                     code: newCode,
                     symbol: existingMeta.symbol
                 };
             }
             try {
-                const cleanDoc = JSON.parse(JSON.stringify(ex));
-                delete cleanDoc.updatedAt;
-                await setDoc(doc(db, 'v2_exams', ex.id), cleanDoc);
+                // Safe merge: touches ONLY shiftSetMeta, leaves answerKeys 100% untouched!
+                await setDoc(doc(db, 'v2_exams', ex.id), { shiftSetMeta: updatedMeta }, { merge: true });
                 await fetchCloudExams();
                 onCmsKeySelectionChange(false);
                 showToast(`✅ Code "${newCode}" सभी ${numSets} Sets पर लागू हो गया!`);
@@ -2633,11 +3272,13 @@
             handleStudentEmailAuth, handleOwnerAdminLogin, handleFirebaseLogout,
             startQuickOmrSession, startLoggedInOmrSession, resetToHome,
             openSetSelectorModal, populateModalSetDropdown, closeSetSelectorModal, applyModalShiftAndSet,
-            tapEntryBubble, fillRemainingWithE, clearAllOMR, editOmrAnswers,
+            triggerPwaInstall, resumeSavedOmrDraft, discardSavedOmrDraft,
+            tapEntryBubble, jumpToNextBlankQuestion, fillRemainingWithE, clearAllOMR, editOmrAnswers,
             calculateAndShowScoreCard, adjustOmrZoom, resetOmrZoom,
-            copyScoreCardSummary, shareScoreCardSummary, downloadScoreCardPng, exportOmrHtml2Canvas,
+            copyScoreCardSummary, shareScoreCardSummary, printScoreCardSafe, downloadScoreCardPng, exportOmrHtml2Canvas,
             loadUserExamHistory, deleteHistoryItem, renderShiftAnalytics,
             openAdminCms, closeAdminCms, switchCmsTab, jumpToCmsSet,
+            loadOwnerDashboard, copyAnalyticsRuleSnippet, syncOfficialCet102SymbolsSafely,
             pickSymbolFromGrid, toggleSymbolPickerDrawer, applyCodeToAllSetsInShift, applyCetGraduationPreset,
             updateTempShift, addFullDayTwoShifts, addShiftEditorRow, removeShiftEditorRow, resetExamEditorForm,
             saveExamFromCms, editExamInCms, toggleExamActive, deleteExamFromCms,
