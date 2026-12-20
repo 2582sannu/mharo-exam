@@ -16,6 +16,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- html2canvas for 2x HD PNG Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- jsPDF for Exact 2-Page A4 Vector PDF (Page 1: Analysis, Page 2: Full 1-Page OMR) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- Google Fonts: Inter + Noto Sans Devanagari + JetBrains Mono -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Devanagari:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
     <!-- Font Awesome Icons -->
@@ -93,10 +95,19 @@
             box-shadow: inset 0 0 0 2.5px #d97706;
             border-radius: 0.5rem;
         }
+        @page {
+            size: A4 portrait;
+            margin: 6mm;
+        }
         @media print {
-            body { background: #ffffff !important; }
+            body { background: #ffffff !important; padding-bottom: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .no-print { display: none !important; }
             .print-clean { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+            #scoreCardExportBox { break-after: page; page-break-after: always; }
+            #omrAnalysisSheetCard { break-inside: avoid; page-break-inside: avoid; padding: 6px !important; border: none !important; }
+            #omrScrollOuter { overflow: visible !important; }
+            #omrCaptureArea { min-width: 100% !important; width: 100% !important; padding: 0 !important; }
+            #omrZoomContainer { transform: scale(1) !important; width: 100% !important; }
         }
     </style>
 </head>
@@ -132,7 +143,7 @@
 
             <!-- Right Student Navigation -->
             <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="triggerPwaInstall()" id="btnPwaInstall" class="hidden bg-amber-400 hover:bg-amber-300 text-purple-950 text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1.5 rounded-full shadow transition">
+                <button type="button" onclick="triggerPwaInstall()" id="btnPwaInstall" class="bg-amber-400 hover:bg-amber-300 text-purple-950 text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1.5 rounded-full shadow transition">
                     <i class="fa-solid fa-download mr-1"></i>App
                 </button>
                 <button onclick="switchMainTab('omr')" id="navTabOmr" class="bg-white text-purple-900 text-[11px] sm:text-xs font-extrabold px-2.5 sm:px-3 py-1.5 rounded-full shadow transition">
@@ -251,7 +262,12 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">पेपर सेट, कोड व सिंबल (Optional)</label>
-                                <select id="quickSetDropdown" class="w-full px-3 py-2.5 rounded-xl border-2 border-purple-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-extrabold text-purple-950 bg-purple-50/40"></select>
+                                <div class="flex gap-1.5 items-center">
+                                    <select id="quickSetDropdown" onchange="updateHomeSymbolPreview('quick')" class="flex-1 min-w-0 px-2.5 py-2.5 rounded-xl border-2 border-purple-200 focus:border-purple-600 outline-none text-xs sm:text-sm font-extrabold text-purple-950 bg-purple-50/40"></select>
+                                    <button type="button" onclick="openVisualSetPicker('quick')" title="Symbol देखकर Set चुनें" class="h-[42px] px-2.5 rounded-xl border-2 border-purple-300 bg-white hover:bg-purple-50 flex items-center justify-center gap-1 shrink-0 text-purple-900 font-extrabold text-xs">
+                                        <span id="quickSetSymPreview" class="inline-flex items-center justify-center">✦</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -293,7 +309,12 @@
                                 </div>
                                 <div>
                                     <label class="font-bold text-slate-700 block mb-1">पेपर सेट, कोड व सिंबल (Optional)</label>
-                                    <select id="loginSetDropdown" class="w-full px-3 py-2.5 rounded-xl border border-purple-300 bg-purple-50/40 font-extrabold text-purple-950"></select>
+                                    <div class="flex gap-1.5 items-center">
+                                        <select id="loginSetDropdown" onchange="updateHomeSymbolPreview('login')" class="flex-1 min-w-0 px-2.5 py-2.5 rounded-xl border border-purple-300 bg-purple-50/40 font-extrabold text-purple-950"></select>
+                                        <button type="button" onclick="openVisualSetPicker('login')" title="Symbol देखकर Set चुनें" class="h-[40px] px-2.5 rounded-xl border border-purple-300 bg-white hover:bg-purple-50 flex items-center justify-center shrink-0 text-purple-900 font-extrabold text-xs">
+                                            <span id="loginSetSymPreview" class="inline-flex items-center justify-center">✦</span>
+                                        </button>
+                                    </div>
                                 </div>
                                 <div>
                                     <label class="font-bold text-slate-700 block mb-1">आपका नाम (Score Card हेतु)</label>
@@ -634,22 +655,26 @@
                         <i class="fa-solid fa-share"></i>
                         <span>Share</span>
                     </button>
-                    <button type="button" onclick="printScoreCardSafe()" class="bg-white hover:bg-slate-50 text-purple-800 border-2 border-purple-200 font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                    <button type="button" onclick="downloadCompleteAnalysisPdf()" class="bg-[#dc2626] hover:bg-[#b91c1c] text-white font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-file-pdf"></i>
-                        <span>Print / PDF</span>
+                        <span>Download PDF (2 Page)</span>
                     </button>
                 </div>
 
                 <!-- 4-COLUMN DIGITAL OMR ANALYSIS SHEET -->
                 <div id="omrAnalysisSheetCard" class="bg-white rounded-3xl p-4 sm:p-5 shadow-lg border border-sky-200 print-clean space-y-3">
-                    <div class="grid grid-cols-2 gap-2.5 no-print">
-                        <button type="button" onclick="exportOmrHtml2Canvas('download')" class="bg-[#6d28d9] hover:bg-[#5b21b6] text-white font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                    <div class="grid grid-cols-3 gap-2 no-print">
+                        <button type="button" onclick="exportOmrHtml2Canvas('download')" class="bg-[#6d28d9] hover:bg-[#5b21b6] text-white font-extrabold py-2.5 px-2 rounded-xl text-[11px] sm:text-xs shadow flex items-center justify-center gap-1.5 transition">
                             <i class="fa-solid fa-download"></i>
-                            <span>Download OMR PNG (HD)</span>
+                            <span>OMR PNG (HD)</span>
                         </button>
-                        <button type="button" onclick="exportOmrHtml2Canvas('share')" class="bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold py-3 px-3 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                        <button type="button" onclick="downloadCompleteAnalysisPdf()" class="bg-[#dc2626] hover:bg-[#b91c1c] text-white font-extrabold py-2.5 px-2 rounded-xl text-[11px] sm:text-xs shadow flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            <span>Full PDF (2 Pg)</span>
+                        </button>
+                        <button type="button" onclick="exportOmrHtml2Canvas('share')" class="bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold py-2.5 px-2 rounded-xl text-[11px] sm:text-xs shadow flex items-center justify-center gap-1.5 transition">
                             <i class="fa-solid fa-share"></i>
-                            <span>Share OMR Image</span>
+                            <span>Share OMR</span>
                         </button>
                     </div>
 
@@ -777,30 +802,62 @@
 
     </main>
 
-    <!-- ==================== SET, PAPER CODE & SYMBOL DROPDOWN MODAL ==================== -->
-    <div id="setSelectorModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-purple-200 space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+    <!-- ==================== VISUAL SYMBOL SET & SHIFT SELECTOR MODAL ==================== -->
+    <div id="setSelectorModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-purple-200 space-y-3.5 max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 shrink-0">
                 <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Change Shift / Paper Set</h3>
-                    <p class="text-xs text-slate-500">ड्रॉपडाउन से शिफ्ट व सेट चुनें (या Auto-Detect रखें)</p>
+                    <h3 class="text-base font-extrabold text-slate-900">Your Set (पेपर कोड व असली सिंबल चुनें)</h3>
+                    <p class="text-xs text-slate-500">पुस्तिका / स्लिप पर छपा असली Symbol चुनें या Auto-Detect रखें</p>
                 </div>
                 <button onclick="closeSetSelectorModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <div class="space-y-3">
+            <div class="space-y-2.5 overflow-y-auto pr-0.5">
                 <div>
                     <label class="text-xs font-bold text-slate-600 block mb-1">Exam Shift</label>
                     <select id="modalShiftSelect" onchange="populateModalSetDropdown()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"></select>
                 </div>
                 <div>
-                    <label class="text-xs font-bold text-slate-600 block mb-1">Paper Set, Booklet Code & Symbol</label>
-                    <select id="modalSetDropdown" class="w-full px-3 py-2.5 rounded-xl border-2 border-purple-300 font-extrabold text-xs bg-purple-50/40 text-purple-950"></select>
+                    <label class="text-xs font-bold text-slate-600 block mb-1.5">Tap Your Exact Paper Symbol & Set</label>
+                    <div id="modalVisualSetGrid" class="grid grid-cols-3 gap-2"></div>
                 </div>
-                <button type="button" onclick="applyModalShiftAndSet()" class="w-full bg-purple-800 hover:bg-purple-900 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
-                    Apply Selection
-                </button>
+                <select id="modalSetDropdown" class="hidden"></select>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== PWA APP INSTALL HELP MODAL ==================== -->
+    <div id="pwaInstallModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-purple-200 space-y-4">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <img src="logo.png" alt="Mharo Exam" class="w-9 h-9 rounded-xl border border-purple-200 object-contain bg-white p-0.5">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">Mharo Exam App Install करें</h3>
+                        <p class="text-[11px] text-slate-500">होम स्क्रीन पर 1-टैप App आइकन जोड़ें</p>
+                    </div>
+                </div>
+                <button onclick="closePwaInstallModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-2.5 text-xs text-slate-700">
+                <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3 space-y-1">
+                    <b class="text-purple-900 block"><i class="fa-brands fa-android text-emerald-600 mr-1"></i> Android (Chrome ब्राउज़र):</b>
+                    <p>1. ऊपर दाईं ओर <b>तीन डॉट्स (⋮)</b> पर टैप करें।</p>
+                    <p>2. <b>"Add to Home screen"</b> या <b>"Install app"</b> चुनें और <b>Install</b> दबाएं।</p>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-1">
+                    <b class="text-amber-900 block"><i class="fa-brands fa-whatsapp text-emerald-600 mr-1"></i> WhatsApp / Telegram से खोला है?</b>
+                    <p>पहले ऊपर <b>⋮ → "Open in Chrome"</b> दबाएं, फिर App install करें।</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1">
+                    <b class="text-slate-900 block"><i class="fa-brands fa-apple mr-1"></i> iPhone (Safari):</b>
+                    <p>नीचे <b>Share (↑)</b> बटन दबाएं → <b>"Add to Home Screen"</b> चुनें।</p>
+                </div>
+            </div>
+            <button type="button" onclick="closePwaInstallModal()" class="w-full bg-purple-800 hover:bg-purple-900 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
+                समझ गया (Close)
+            </button>
         </div>
     </div>
 
@@ -1047,12 +1104,17 @@
                                     </div>
                                 </div>
                                 <div>
-                                    <label class="text-[11px] font-extrabold text-purple-900 block mb-1">Selected Booklet Symbol (कस्टम टाइप भी कर सकते हैं)</label>
+                                    <label class="text-[11px] font-extrabold text-purple-900 block mb-1">Selected Booklet Symbol (Official Image / Custom)</label>
                                     <div class="flex gap-2 items-center">
-                                        <input type="text" id="cmsSetSymbolInput" maxlength="6" placeholder="⇨" class="w-20 px-3 py-2 rounded-lg border-2 border-purple-300 text-center font-extrabold text-xl">
-                                        <button type="button" onclick="toggleSymbolPickerDrawer()" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-extrabold py-2.5 px-3 rounded-lg text-xs">
-                                            <i class="fa-solid fa-icons mr-1"></i> Symbol Picker खोलें / बंद करें
+                                        <div id="cmsSetSymbolPreviewBox" class="w-11 h-11 rounded-xl border-2 border-purple-300 bg-white flex items-center justify-center shrink-0 overflow-hidden text-xl font-extrabold">⇨</div>
+                                        <input type="text" id="cmsSetSymbolInput" oninput="updateCmsSymbolPreview()" placeholder="Symbol" class="w-20 px-2 py-2 rounded-lg border border-purple-200 text-center font-mono text-xs bg-slate-50">
+                                        <button type="button" onclick="toggleSymbolPickerDrawer()" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-extrabold py-2.5 px-2.5 rounded-lg text-xs">
+                                            <i class="fa-solid fa-icons mr-1"></i> Symbols चुनें
                                         </button>
+                                        <label title="Upload Custom Symbol PNG/JPG" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold py-2.5 px-2.5 rounded-lg text-xs cursor-pointer shrink-0">
+                                            <i class="fa-solid fa-upload"></i>
+                                            <input type="file" accept="image/*" onchange="uploadCustomSymbolImage(event)" class="hidden">
+                                        </label>
                                     </div>
                                 </div>
                             </div>
@@ -1147,15 +1209,60 @@
 
         const LOCAL_EXAMS_CACHE_KEY = 'mharo_exam_v2_exams_cache_v8';
 
-        // EXACT VERIFIED SYMBOLS FROM RSSB CET 10+2 SCREENSHOTS (Shift 1–6) + EXTRA FOR CET GRADUATION
+        // SCANNABLE QR CODE PNG FOR PDF & CANVAS EXPORTS (https://mharo-exam.vercel.app)
+        const MHARO_QR_PNG_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMYAAADGAQAAAACh4MLwAAAFgklEQVR42u2Yv24VRxTGfzs7MltY3sWVC+RsrtyHkiJiV3ALurxApFg8AVIaS0FoQFHiVBHvY8WDRZGnsC68AONupQz3pJiZ/etLoEnFlZC899yd+eY73/nmHDLh9s9Hxa7P1wggDiAXgSYXoQxENv5/xLb+4/CkBf3EALpFP3m9WgPiGhHJXZOLFRFfSi4i7tPYsvhXxfQPhQAU4FLEAZiErZuvZZao2xFvTWSMxpfiaXJH/h/YMAFBkb4q+n1MQNCD6BYIwt6rMaN6DZC9BeAaWLcx4i+AN//4N/m7VgNc2IGdagSqArLAToWJjAAtLqOQsJo7NwDKxN2kOEs5PQPgQAPigc5Ms+08o/Oi4r+bR7q0YLrSQp0yt6eo2JJAVJzWGWiErsIlaNQ4XqqIDQdUGA2oDYQ09wicxgMHUyUawDwHsiCCIuVURHKR3DWhCnq9zXirx7wFDGGJbIMLGAYOOkDxuH/WE1Uc31zcXiX69MPoi1inrsndZe6aHqFXiSuKSA9FwoYJ2DqoksKm2ACHmeRH6aIyA3ZD3b4sQMFv9x48M2FtAFM8fft7B0j8WF+KLy004fkLPKRWt7MDm53vvKp3vKNe8E3/zk2rb1qN0jX5u4fi4Kb9WI1W28Ytsp1eJcvIvI6GSN47yyyiv++Lq8+pERFPI2I9jTiTi43+ZuZe9GUOq3dG/ORXWQVwGEVNdvcwYRMR1/RGJw4Rgcs+p+0U2MirLL1ZzBG0QLZHLHndR1RmAemApwD3+sjeHZ3q8wWgTwERK+5SXCPO5A5xDaX4MunNMCf6s3lrMbfrILP8OtNB+F1WBkp1m3i7goZSKIXS5iKU1teNV0RnW8h7gqAY31l6DKO7owH354DguIft2/7ECvT6FN2iW7AxG8T71JcSMqtLEUcuV4v7dD/i2C7YceN7Ui0vxva2iAWU3XGf8hA0GBBnqMld40srYsXhwSd/23xWT5EV9M43pJGorII8RO7M3zvDgyK7e1S8rseBQ0MdvDfwxnfiyytxjS/toLfeprazOq2nFdyqGKnDeQaENnH9dGY4kVUVxJ/koUfUiiMXG/QmDp+Ri/XT/q3uF9Uz3k6ntqDI7rKoXipQyIfwcABwQvEoKkIBBdlhHeTxI0d/1fFwIjZ3jQ8EhsfwjQJVz7OQsG038yz72/1tW0x1EIrGr4GjUMoqBm9OYE19AWzIbNBbU2EIaaXJ5Sp3TeLNYUat3namNztVX9okZSXbS7Wwjf3OfuovulQLRfj5nlsd/wBQdGmfo+hvYtONT0HjMTO9jZvEZS2Y3f7W9lDHEWXRNsigTZHQmR+DVydQr6LeYtMb/M1DuO57bNkChxpfo0Wod7VE3eHBBPb6SE1hoIWVLrtxRL+nM2QWrv390Z0lIg5xTRH6ENcsZpnuEx6ih7TPIj57u+D6PGTysV9EzoCuJXR2+okZ5iwLJtykucPT+HEEEUE1MbLwt4PE7kh7GqB4ljxj6Grq56R2vGI1nrPem9Xg6NejvtdSii+tuHjde7Ugw8CryZy1rYbIix1z1nSRbqLPanaeIfJsPGc5VqWIU3JDHLgGdq5Dkcpizirme/dzVjfsvZ0esD5vg699q6rpnHV6ZgPynw7cbAb0pfWQi/jwOJsX1LgWhjkL2ANY9dqJc1YL+qg/2XjOsuA3u9RbjxtScY0ijAkqDKe+Is0yeyqdPWTxfj8hdwe4gCDQaQddu9AHVYnWWQWLcjwIy+rJnEWxBYtjjd6fzlni4tWQS+zfBt7Ws55cegwXYG7ryefON+qBM0BT8MviHQH2OTo6n81Z5PK35zIYXezfTMLWDftsxnPW3ALnd1YmI2xK6eLndPlKT2s/Z63Pg/85OgNrRm9//T+uL4n8CyH6kFGUX0weAAAAAElFTkSuQmCC";
+
+        // 72 EXACT PIXEL-PERFECT OFFICIAL RSSB SYMBOLS EXTRACTED DIRECTLY FROM OFFICIAL SHIFT 01–06 PDFs
+        const OFFICIAL_SYMBOL_SPRITES = {"s1_01":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACFklEQVR42u2YP2jTQRTHP0lDW2i0OITiVioouokZBSeprbSbcyEW/0bBUhycXNpFRGyJbRPSFEFcXBTR4uQU/Der4OgUMvknUCkSlxe4/LhfuN/97kwIect7uSPHh+/dvffuBwPrc0sEB8YnTnQV6Eftc9vvpMO1J4Gca2CXgBmgDCz2KuBf8SWXSroEbCqxMyWTHs97CbjUS4ApJX4vfisupEvAPSW+ADxzAekS8LASfxfINwrklbjb0rK3lpfjiGZuGtgVvyFjm3EBzzi+LOeA1+IjQ+oAV2W8GRFkCBgG6pq5GVvI/12LXwkswDUFNlItXvIIOCtKAjwCrppsS5uNpjNVoAFUPUE+AbLAUeC8HImPrck/jbpRmrkH3PKo5BzwUuKCbLexgqeBKUkNP4F3niCfAqeAY6JkDfhkouAHJT7uuT/9osRZ00pyR3zFRbHvYCvAbYl3wrqfVMifH/vojgNnfFnibeBilFpcARY8wt1X4Eqd4MIAfSr3QMmzRl2ObovngRHLzigF/AJeaOYfAjeVJH3dthY/j6nSb+BAYGwNuKHkvXycZqFhCTYmPq1RrgW3rqhoDXjSoh9MAGdFnbBtjQwXBvjN0YW4qwAVbOA65UEbOxR4duaUC5G3XdTlm2Rfk6qKpre1G+/iInC5Vx/uZRdwvh7uFZcfkHT9oO1aByUXxiqVph21jX31XMcH1p/2D7XnZLoOU1RXAAAAAElFTkSuQmCC","s1_02":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACLUlEQVR42u3YTYiOURQH8N8YNDSlhCEzIjM+JiyUhZSwQ6kZKazUWKghUzYWNFgoNayUDQsp2UiKoibFgvItNRrGNEQaVqPQbGRzp25P3vd9vJ9Pmv/mvf9znu7z75znnHvuyyT+c9Tlc85qaq+KiLHRgZy+KUXstxIX0VYN8cUIPIYuHMyiwP3YG9a7sSNrAjuj9TzsyZLAQ9iasO1CRxYELkffX+z1OIfmWgvswPQcvsXYVEuB23A84qM4iu+R7TS21EpgJ2ZG/DzO4HJka8G+Sgisz+dsaJzbGyI4J5iu4XBYvwvfZmvgs/ERb/5VxPiPb0VH8ARWRPx6tB5K8Bb01rLNXMGjhO0e7kd8dbl7Y1qBP0OhfE7Y36MH45HtFDZXW+AFfMjhe4mbEW8tZ0WnEfgkVG4+nMWriHeV65xOI/A2Rgo88xhXI76gXAVTqM3MwA18SbHXVyzBssCbQvoHS2kz5Z6oNyaqeiSk+nU1J+p8eID+xDndUckUF7PnM6zDwsDn41O+VJdykhSDgdDA4zvMgSxFEMbQjkVRb3yRK4rVjiA8xcmErS9xrlfsVpcW/bgb8Tasz0qKJzCMnWgIfFX4RodrneIJPMSliC9Fd5YiCG/DrDjR9RvDUDuUJoJTC2x+q8TzvS68Y21kaw5XhjtpNiskcHuFUr8GR8IUVLMqLoRubCg1gv1lEFIX/f7GtHDH/pXi/QUfqNQ/WPWh9TwvVeCgSUyisvgDek9o4BHKMdIAAAAASUVORK5CYII=","s1_03":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAEQklEQVR42u3Ye6zXcxgH8Jcuc4ncyomSa2YRUjREq02uRZe512bGitEimxQbc5+2XFcorGxY2KEYUqvlUlIHObQidyXNSWsWwj/vn3332zmdU+cXm/Vsv/0+3+f5Xt6f5/M87+f5fNgh/3PZaUvGPau6NuUdB+JwzN0WAOvX1G7R3qIJ7zgJlzVg64avMQfvbQ8PNgawLxZgWn4lKbm2c0F3zH8B8MjCPcfl/0F8gvGYhTvwGk6r5/mueASjthVgyy0Zd9m9/WL8gnUYg7G4LuZ++A4TUIcRmIyb8RFWZALn40wsxfLyb2zauLZZHpyKD3ApWhfAleQBPIaZuAj7Yk9cGPuuzV3iVo3YL8/vwwYm8xjOqEd/QCGJRmAlZm+PGCzJsXgePxV00zAa79THUEmavpi3reC2BuDnSYbeuf4GwzP+Nv8bcQ/64Ld4fQ5q8Reu354ASyCW4yZcWbAtxUQcnSSaj6MaCBe578xKASwt6d5l3qzL+JRUkdH4Mrox2Kued01ITNaEliZWAmD7VJGZBd01uBGdQuJdoj8o1NMWr2NRlhqW4alUpZaFClWRJX4ms767UHuHYEahnj8dD3bDrVnCXtg5IfE7uifrp+Cz3FexZuFgrEq8dQ7flcsrGFimOwjvYv9cTw7tNLlZaKySjMTixFyPZOhuWBh9DTpE1w6XoGOyvF8oaI/CK3sGdHVTK0ljADviKlwbbx+RLH0YG/BxqGRgQLbNo79n3B27l722eya3oikAG6sk1fg5vV4pXj/Bobgz16PwZGhkDgYUnn8IL2JQQTcrv4rx4Px4emWu3w3oEg39HCKGc/FHlrIkg3EbfsUNGd+OcyqRJEMSY2MTW5Is09PlrErSjEvijE8d/iGZ2jkt13lYkrpdk9IJPdavqV3SnCVeHS9VB2BvHJKuZkY+3q+Q1a3DkyViLpa3/onlYky2q+SepCfeb+DWBfg+/NcFP2ZCy9GmcN87mcDgbBFebS7NVKUJ6JS4+TMfaJOMfhQnpDEYkvj7M0u/ISXy5LIN1r14qVJZvDoJMBUXlDWqUwK2Cp9Gf3/K3MUZz0tt/oeXM4mKbTv/KjSeyzI+DKdjUq4HYm2yuyrNRJvCBOfHW3V4K9WootvONwrghsebrxXsJ+LUjNdgU8HWIckyPl1P/0q3/LA5O7Oh2K/QYX+Vndy46BYG4D5lzx+fnWCvwjJPqhTA7ngOZ5XpS0AfL+jeTNKUy8qAKkldJTvqmgaC+qr0e0cUdK3Dh9Vl4GaHoMel0jxbySXuU7ZREo6bnkwul2GF5y7FywXbXdtj2/lFCn6XcNsLIeVF8ewjhXsHpYEYgCfi5X/9dGtoYnJzqsHZ4ceReDsnDcX4rWnu6VarrZzQfYnbFjk9GIarC/Z1icNlTQFXyW1nSa5It1yLW+qxtwuddKvU6dbWenBu2ZFbfbJox7nwDtkK+RsMPxA1XvDPbwAAAABJRU5ErkJggg==","s1_04":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAAnElEQVR42mNgGAXDHDDikuAX16KbIz6+vIZTjgWPvmAaBwwXAwPDfgYGhsf4FOJz4BoaOe4/UsyVMjAw9OBTzDTAyUqVkGKmAc4DzIPdgT8GuwOZBrsDGUYdOOrAUQeOOnDUgaMOHHXgqANHHTjqwFEHjjpw1IH4RxkGtQNZR0OQQvCKkAJ8o1vpNE77PAwMDFsoceAshlEwCmgPAMdpDczRxtm9AAAAAElFTkSuQmCC","s1_05":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADT0lEQVR42u3YXYhVVRQH8N9EUYjhW0If5NDA2GClSWGZFGKlZU9lYaRBBWFGn1JRRBaRDzkRAw0YFTWhYpkPRfQhSYoFBplTodKXUD2MRJFUDwXT+LIu7C7dc/Y554YQs2BYa5+7zzr/WXuv/15rMyn/c+lpfzBt+sAxBXTk8P5/jI9v6O8U9OEkTOAnfNlNwFUB9mENluK0krkfYQNebQLwuMx5N2EMX+P2fwH3J/5qezYfIxHZjRHtrgPsw4GIwvR49hluRW/s4Z5Y4hOT8XwMJX5uxGE80c0kuR/rk5+ewdMRySqyMCLZivpBnJ2bJJ0iuD4BtwcDAXisxirtwOm4M8YzI5oz6i7xugADz2JeLHNTeS6Wfjz24766AB8KvRb3dpnmPsYc/IJpGK2bJO/i8cyPnosFEZ0c+QJXJe8O1gG4pOQjs/FK7MlR7MJu/IHtuK7k/T1YHfZ9VQHeXOJ8bVDNyoR6xkNPwSK8jrdK/AzjSNiDVQCOFDgdxGNhj2IF5qI/Mv1qvBS/L43T5KwCf7eVRbFKsXAttoY9hLsLPrwsTo8TsDmIupNMhB7AgVwe7BQ9eK0EnFjiO8JejlkFc1uIrmlyFp+PM9toqExeiMSBBwvmvRN6QROAVyTH1KEKUd+U0Ekn+Tb0qU0AtvbJjxWJ+beMOePdKLe+D72oIsC5oX8tKXo7/jO5ADcn9vLMd3pxT9hvFMy7JKGt2gAl/PY8Ls6YP5xsi6GCeVeGfrMpwEfwDaZGCbUiyqh2uTSyd3GMHy3weU5if5Dbk8yMbG2XseCqbVFwjkRVsjH26FRc3hbdW/ByAcCh5GzOPkn2Bu8VyZY4yqYUVCxr8H6Bj4ui/ILz8Hlu2zkHd5XsmxtCPxAfOjnoYj9ezGw9t4X+pAUuN4ItzrsMO/+j/nxTwgY9VXuSVrp/mBSW3ZQtCbhldSrq2fgq7LexqkvA+mM5r09YYWvdkr8/yaxhfJeROGUUdRAXxHglnmrauM9LnPTiU/wQ/Jcjs4LcJ/BkPDsUhUP2dUhuwbq7Q1O0K1rS38PXGbgwKc1SWZ2cLtm3W1Wv39ZVqAdhLx7Ge3Wv35rcDy6MInNGEPbf+Dka8p1x0XRM7wd3xN+kTEoTOQphbrphkqqkpwAAAABJRU5ErkJggg==","s1_06":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADmUlEQVR42u3YW4iVVRQH8F+lkJaXbmqRpY6Vl6gsowkpKWuK6IJ0mYcKK4qgHhLqpYQKur5YkSTogxZdSOghIqmwLCvLJCnLS5ppF02dvKDUlDZYL/8Dh8Occ+bMnJmJmAWHb1/W/s5/r7X2f6390Sf/czms0uSQ4RN6BMS+nevKzvXrxv8djstwIS7HBlxb60vqCXA8rsSp2JX+QHyH09GAyfiypwCOjWVOxNX4FQOwHt/idWzCQ1iANtxVK8BaY3A0psd1DfgIK3Aw7W0l+hdjGU7DVZgV13c4BqsBvDWgzo+VCrINS7ADu7ETrfg8lizIWryGJ9L/BU2xcl0A7ouFXsbfOIStOIChOCZhMgDTMAIteAG3xMpXFL1yORbjyXqd4iE1hMuLeTYn/kbisRKd5zGjlhg8vAbdc/EmNuP9AGlPFmE1nouVP8ElmVuNcbUAPKLS5JFHn1BoXhr3jItbx+AGbMeqkmWPh2Ka8U5cPg/7s7E7E8MbCgsO/PFbl2lmZpnxeVgaOilYeUY2VJDF2Is3MDggb8Zb9XTxrioZoyBz8CC+L9H5LDRzOyZVO5ydAbiozPgmbEn7fnyKV8rofh2qGp/0N6meAN/DPYm5YnDTw3sX4BrMztz8AN+SQ3JRxrfGwieHW7ulmpmAf0rI9oNYbmE209TOurPxTdHmVhWYoBIP1kIzBVlXAm5+iHth+k1l1t1d1H4EN8WSdePB9mR0qpcHOqA7rKj9ag7SGd0N8NG4tNhH68voflzSX4vruwpwdIW5GzEKz5SMT8cXRf1DSXlzSvRaUyd2CeCIMuN3YC7ubWduAxrDj2clWz3cjt7TAdmlgvWHPM/EdXlOSfrqhzUV1rbk155MTk15bPjwq84C/BB7kvR3Y2pRLA3FbUVVTEdkGu7Du9n8zErgOgJwZXR+CqClGT8qrpxaBeDYWL0plLKg1otTNYA7cAqOzz1jDAblfjGoTAw3pOo5Ly7cmE2s7AxNVAN4XNLbsFyOWpNLV2BirHpOdBqzgbHRe6lKjNalHpwSKx0MiMH504H4PbVhcwD1j8Vn577S0lEQXakHGxN/fyZj/Bzu25NDc1ICfm533f6rAVySWNucOGzLDa4hRejGVMp6C+AaPJu0tD9uGxku3BuXt/Xmx6Pl+XTRL6X8qKS//qlglvX2x6OnUnFMTP/H/HpMquXitwPur976PtiRW932pLz/LMBZ+qRPuk/+BVoU3PR9O9BPAAAAAElFTkSuQmCC","s1_07":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADqElEQVR42u3YW4iVVRQH8J8zloRDFyItKjqTNaRZmqgjWmo0UtJDTRRUTnSDgiKJLkSQFPRiUEERXaCyqCx6KAdforJ7o00WaaRFTWl0m+rFB4OSGXtZBxYf5zYz5/hQLjicta/ff+/vv9f674+D9h+3SdUajpg+64CB2DO8o2rb5BrjHsNIYTHtDTxvP0bjv9q4/WjDE/iy1mS1AN58ADZvaCIA4WvsRgfmYmqDD96Nb3BojDuySr+99SZqq9F2PGbiApwdIJdiU40xj6MTJZyPc3FU+N+O8fl1O/xSoe5D9ODKQv3P6A5a7Kow7k10oX+sHKi3gmtwL67AtFT/MhakcjcGw5+NR/BV9Dsj9bu4mQB3YR3uw3p8jxdwbLRvxXkYxq1Rd1eQfjVm4XJ8VFjcmsJpHjfAkwrlqejD+8EzeCd29wbswdoK8xyOy1L5tWa+4krWhZ3p1b2LlQGkmi1M/g78E/5IKwDCFAyk1z0QnNxXpX8xPLW3agd/Cm7dFGHng9S2FcuqjPsi+bMTwPaJAHy7UP40dmlnpKh+nIrPU5/NmIO/KoSnsi1tRAs0AvBq/B3+c8Gj36Lci4vCPwtb0rjtkT3KNhgHq2x3NuuQPBBcW49rU/3qCiexO3a2bPOTf0shrpaaBbAvUteqVHdHBOFKdlrEyVWxKLg0BfAlEVfHZLXEwiV4PZWfxI115uuLHywOTsI5hQPVFIAZ3NO4fgzzrkzgzhwvuEbDzKMJ3N4G+vfijRSgt01EMNYD+GyQfAinY0bEwlq02BD+3CTNroqQMtRMgPen07smUtQwllfRdr2JFjPicHTgxfjBimYCvCf560K8lmV6Fz5J7SvSzp0SmeOQdHB6wv8Bt7dCLEypoKQXhbTP3JweWaOj0PfB5L+U/NFm5uLjYgeytivFvWUgKLE5CYhsc3Bh+MOhsFuiZkrYWKibie+CEp01xp6c/D9bqQcX4q1C3fL0uqvZH8k/rFUAt+PuIP3HhUtTqcal6D28UjhUE1YzxejfH1xaGzFxUeRehUtRD17Fr8HZh+P6KeXnjkb1YK1Utyxy6NEVvgDMj8X1hXzPaXBTnbvzM83Sg2WhuaEA7ik8n8rXxeueV2euBfixzt1lTAC7k39C7Na2uMEVbTE+w0PxJSLbkqDFIE5spprZgt8j985rcL7b4jcSAvaYCN7jtnofj6YVAnOj1h6Xo3q2byIAO1Okb2tgMTl9jaY0NrkKlSZFgD9o/2/7F0bwuVA6ncb5AAAAAElFTkSuQmCC","s1_08":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABt0lEQVR42u2Xv0vDQBTHPy1uCgWH1l+FgiDiJA7q4uQ/IP4AHfwHWhC3zl1dRBS6Kyio4B/g4KLQYhUnBx2Kg8UWFB1cKk1dnnDUpLbJXRskXwh5udy9fPJy9+4FAv1zhRobIrGJrsF8lO9/tYUNPi8FXAIJL056DMGtA3tiXwCzQNmNIxMRXAP2lesEcA1E/QC4ChyKvQUMA0UgDuTdQOoEXAGOxN4B0kBJPu+TRDIPxLoBuAwci70LbCr3KgL3A5lrJ5JhTXAnYmeBDYd+08CzQBZajaRXwCUFLgMkm/StACPArczJXCuQXgAXgFOxH4BzYKpJ/5hEcVtZ3VemAFPAmXI9Jkn5BphzGJORRXKgtI0CVWBSd6JelPTxJdtlHzAo96oOYz4VuwhYQA2ISAa40wk4b9P2CvTLg+1kKfkx3ek0E20C1liYtBUUXYAVUxWHyWrGSXW/AxIABoB/AA648DNk6mXtnL648FNq2Cm0yS5p5oDHNl6wKtVJ3OlPUTfgjBxu1WsaMOliPlky5l3+4owCZoM0EwC6U8jvgJbfAcflXPO6iuuGQX1fD755jWCIQIE6p282/Ekh0sblAQAAAABJRU5ErkJggg==","s1_09":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACBUlEQVR42u3YT4iNURjH8Q+GKGYkmTEsiMmQlIxCDYoibKyslIXFlCSlWPiXDcVCMVJTlpKdjYXllIUUki6SBk0yRTGaplBj86hpuvfOzH3PO/dN86vT877v857Tt3POe57fvUzrP9eMSomm5nVTCvJjoFT2+cyiz2AKwGM4XlTA3biJ80UFPBtxMTqLBtiJHaPuT6OlSIB7x9zvR0dRAI/iTIU9WQjAfRX6HsKRegNuxfoKuRYcrjfgBbRVyXdgWyrAhiq5ZsxFE+ZjFjZjzzhjNuISevAJvzGEn+hPCdiDVmzA7EmOuyvaPw3gLV5H/IA+vMhiFkZyKg7DsRp/cD9mu6+SWWioQ/2fF3EORgK0piXOU7/iY7uSZQ/mpe9Rw7unym5NRkPhfLon2qEa4GBiuEGcwo1UB/VO3E0E9xEncTtlJXmOyxGz6iru5FHqXuFc1t9DeJRnLV6UEbApDubcALckWOIleQG2Y1UCwMa8AJdhYwLAlXkBLp3A8pTwdZx3VuQFWA1uBLfCQXfFF19JbWHbkhpWWFjm2Tdcw4Pwd/AMjwOiCwfH9FmN5XiZGrB91PV79MaZdq/Mu1+i9QfIJhyI3Fpsx8PUgMMRn0Yd7Z3AmCVcjOvrOJHlPK3mqFuxBgvwJGx7LWqPmXwX26J8uanBUX+OllVvotXlz6NpTSur/gLpv1vowcZdswAAAABJRU5ErkJggg==","s1_10":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACKklEQVR42u3YTYiNYRTA8R/dGd80TI1CIRlNJlIWipQksrKQBZOFLGRhZWVrY2chi1lIKaVmI9/5CEWxEKOGfJSSfJRpkDRoxuZMvV33vnPv3Lnve5vm1O08z3vPffo/5znnvOe5TMoElynFD+a1deQG8+1z33/Ppla5xnEMF32O1BO6UsCF+IpjMX+F1zE+icd5A97AfFzHMrRjJdahF+vRk1cMbsc1DKClzDrD5dbLIgZ3hd6fYnM69OE8jnjEa70pNs9DL88DsD/0phSbDaHf5hGDW3AbvzCzEWPwDh5gBp5iceK7dnyK8Zl6ZHGhQruNEYNr8B5vMDvqI9zCgawAu0t4eTCKc2c8W1Fk8xGnMB1DVcT/YPymG48qBTw4ho121eioL9UA7kzZcVOZBPmTSJRKpCmSrgv78KOaI76aYQPTEoCFWt/F9ZIF49Us1Ev+NjqgRgcsNDpg/1h2sLXKMiPKzFAVYM34iR2jxWIpwJs5eHJWNYDnE+Oh8NxvtCV2XCw9+B6vrUokue60tNpbCnDvKE0pvMOcRB2bi915ZvE9rA7IpXFxakVH3Pa2lWgyMmtYN+NuJEJzIzase0Kn9XvnQh/K44hbQ99PsXlYpk/MBHAgdGeKTWcieTIHvBj6bIrNyNFeyAPwCl5ESbmMJUWeexLJcSk648yzGBbhZVyUoC82tyrmz7C2Vpha/n77EIX5RMw7EnBHxwOuVg9mIqU8OCkTXv4BSMxv3LqcLVoAAAAASUVORK5CYII=","s1_11":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAB4ElEQVR42u3XO2gUURTG8Z8xikXEKggxoCTY2KQUsUgpYhHs7Cy00FIQsVFEUih2FkFERIgSOxMVUdBCBcVHE/ABsTAWSqKixkcRCWpzhbDO7M5jZ3OR/WAYOHPP5T8z97xo6z/XsiTjmrWblgRmbvbFP7bOlLWD6MMAVoQX+YU5zOIhnqT4bsUWdKMr+C7gK6ZxF6+yQqcBXkRvHb9JnMDlGvsuDKO/ju8tnMF4FsCOFHtvA78BjOHcItvpYOtv4LsNVzBS5gtm1R704CeGcvrux0rsLRIkv1sYG9txMy1IOiLIJPuwMe8ZbKWGsDlmQNgQO6A2YNkqFzPgd0zFDHgNz2IGvIq3sQK+x71Yg+QTDuJdrIAXMBprmnmEiTJ58EuFcK9xoNHZ+6vlScZVXd2fsbpejSyoaRzFjaSH8z8+ZG5Yz4YIG0zrGQtoHkfCONGUUjeO3U2Cm8SOvHBZgmQUD0rCTeAw7hRxzjKTjGA91hXY/2SAq7SbuYSnOfedws6ycHmmujc5Std9nE+L1KoAv2VY8xLHE4b5lgAuNGg2D4WuZKbZWb2zxLoZ3A6/cqyqspMVsCchCI5VCZYXsG9R9zuMx63qKtJqca3pI57jVLhXojy1uFbXw9VWW83WH0heXqSrjSeWAAAAAElFTkSuQmCC","s1_12":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABlUlEQVR42u2YMUvDQBTHf/aM0Bar6FAQwUUcnKSrm/0ODoKzdHAWQTcHJweFfgAXB8HBVRT8BA5KER2clVIQxWo1xuUNQXL2LgnpIfkvd7m83Pvlcvfu5SDXP9eQ7sZYdT5TkOfHVmT7sOHzM8AJ0AbKfWx9QAEPwGpScBvAmmXfi1kCfkp5BzSAKtCLsPsCKsBhWp/eFPBbyhZwYWCfGmDB0t7LehXbAgauA5IDxgQccR2wPSjAv8JMQ17gA1iI2f8+cCN+Ao1/D9iLA9iMaJuwBFw3tDsDrm0Bj0IJRQ8oAaeGDneBKfkCSuO3A6zJtYozgisJps6moV0dmHU5zLy7HgdVvpMklO86YPlXOme1ituhMNMFRoEDYMvA8TkwJ1uk0sy9V2A6SZiZ1KTxJloysBkP1btxAGvyZi/isCl1Gy0D9zKVAs1IFoDbOIBXoXqp32+qRsdZreKi62HGdx0wT/nTAlSuA765lPJHjVxdktGKHHNEnUAUBwHohaL/hosjeAnsyP5pevzxlCUgwDa5cqWvH9VDOXTul6lkAAAAAElFTkSuQmCC","s2_01":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABfUlEQVR42u2YzysEURzAP6tNceDgoBStmGiSg+IgpbRJqFmWQikRB+Vg2xMnRQ7LwZJc/Av+HI4uLooDJwc1Li9tk13PzPe9GTWf05t5r2+f93q/vg9SUlIakqn9aO90EyH19nz/XW4Sjl0G7oCcVMCssOAWMKjKixIBJUdwGxhQ5QXASZrgRWBOXydJ8ABoCfzLA1NJEOwFTurUXQJu3ILlBnUuMBunYBHY/aXNDjAal+CqRhsHOIpDsKJGUIdJYN6mYBdQ+EP7VqBqU7AC9IdY7es2BB1gLWTHroBu04LVCPO2DVg2KZgHZiKu/HPAMyE4pIJLUDAhOAcMCwluAHuSgiPqOiVJSVLwFOgTFswBxxKC08CEofTjUELwRp0EpriNIriiTgCTbALjYQRzaue3wX4YwSLQYUlwSaUN2oIecGY5X/fULUlLsIR9xn5aMNk616JX4Al4Dz6PGCADfAI9wIeO4KPan/yaEfYNS/pAM/Ci+/TxQEpKyv/gC6yjLFQNue6dAAAAAElFTkSuQmCC","s2_02":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABpUlEQVR42u3Yz0sVURjG8Y+TrVvqsqVU/03uQgQ3ubNNERHUOqJIsEAkRennpqC2RVEG5soIEd0oGJTgQoQWiuBmkIvMvXdmzpk7LuZZzcz7nvN+z8w575n30KhRo47qa725MHDpTEDt/Vs9ue7PsF/BHQxhB+eyBhNZRxjAEq63GrIA9zGM8zW8vMHTgEmG0xZu1vR1x08/SNo4PsF8j+Em8T4vIEz3EG4NL7IMnQAX8bBHgA/ws2yaOah4wazicrs0k+QcXZUa62TMA3gXvyqC+5HmviBAmEqTaUzt4lo3p7yA03gVGfAtNmMBwgz+R4JbweM8jkUAv+J2JMApbMQGhHdp2gnRS3zI61wUcBtXI2xpf6sChI/4HQC3VKRBUjLQjRJtDjFRtFFZwE94XbDNozKBkoC59BTrOX2Xy2aAEMBvmM3pO1s2SBK4IhfwvYvPHJ7VBfgH9zrYD/A8JEAoIHzGlza2W+lUqBUQRtqUkm9CO44FuJ1RZA0X2TGqBoTRFqC1rAqtbsDWf7z7Z/Vs5mJaYG2EdNLtbCZEmxo1atRbHQPvAk3peSx+kgAAAABJRU5ErkJggg==","s2_03":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACSUlEQVR42u2YT0hUURTGf47VWA20KQfJqTYFlbgYaKGSMFAQVGQQ6KLCIIpAMqtFlrhRQhcVs6iMoE2L/oBB/0DXUVSLApOg0AhaiasJhkqS2pyJw2V03rw588bgfTDMd96797yP8+6f7z4IESLEoqjSwZr4tiUhKjPz8R+PGOc+CJy1TLjMWOAJYA+wAThjkdCygruAlPBuq6SWAm8DURXfWEoC24FNzrVTQLLUxNU6qImt85MjDrxwcwnqgZdAppiEv7KzphXsBJYLnwbG1b29alxW5BWngH4VD8ssvufM7PWVEtgBrBL+FZgQflm1aQIGKyGwR6qTQxfwRvikVFNXuiFogYcUfws8d+5fALLCNwK3ghQ4CDQ7S0o+DCjeDLQGJfCS4mPAuwXaDTuVvR6EwLTikx723EeKNwCHyylwB3BaxePApwJ97gBDKr4C7CyHwARw0RF33mPfh2o3qZW10lzgbqBNxTeL6PteZnUO54ADlgLjwHEV3wdeFzk8RlQVo0CvpcAh2RFy6ANmfEywo4ongWMWAjeLGc3hqpgCP3girxsxGCMWduspsF3491LdCfAB2AfE5Pk/xZL5sltNzo6RNrBnr4BRZ/hs9VvBx0CdsvRWJ7bPsqYmJP4tO1JRFTziWPYvhueXKcczdjurRMGDe4skSDjt5wyOqhHgB7DSuf4M2O/14H4yjziAFdKnlB95xCET566XZaYe2BLw1455+W/08mWhCrgGrBbDqYfBnzJ9G5oH1srkKSjwG/CAECFC/B/4C4vYZGQ6HxoAAAAAAElFTkSuQmCC","s2_04":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACYUlEQVR42u3XS4iNYRgH8B+mWIiNy4bGwoYFSpKEwspGQ3LJDrEQSXJJsnCbhUu5TKaERJLLKLmUUiQlGzWNZIVyLTHlMlmweWd6+jrnOOd8X2MW5785z/N+z/d+//O87/P0f2iggQYqYlB0Ro6dPCBIffvY1Wc3lXg+ESswHp8yf+JPwVwGp9/faMYTtMeAUgR/YA0m/IfkLcgSHFwi6B2u/qfTvZhdaCoTeB5zMDOs9aATQ3OSGIJuTMKIsH4JO6sl2ImD6AhrR0ttkAPbcSjc7euVLmkp3MSd4E8qkNwMbAz+HlyrlSBsCfZinC6I4BaMS/ZPXPhXmZfDS9wI/lqMzUluKRYFfz1e10sQluBViD+ek+BhjEz2x0rZq5agTBaXYVqd5DakhixV8upqO3k1FXcv+CfCh2pBW7Af435RBOFMsGdjbo3k9gb7A/ZV2zT7MGz46EqxXRiTWoRUhQ/wpYrvzMO54O/D5XLBPd8/15XB7BHNqKFxrwz288x1KSyDkrr5hYXJH4VneFPhna3YFfx1eFjpI3kyCK2pAiVJ1vqP+JZg38etevRYrYgZmZVpvBHHUkH1YlO9grFWnMzco1Nl4jYHuwMv+otgr3brSXZziaZ7MdMBWvJI7npwIWUyasj54dhXhWe3884EebL4Nuw1Nc00B0LMXWzLo25raTNZvMfXJMVgeiqYqMR31Hr38raZLM4mor19cUp41l5OiPbXEfdieZn1I0XNpXnxCE8za7uT4B0QBKVZujvM1vuLnOyLQGdoJ/uL2rSp4MG7DVcyCnxAEXyogQYa6F/8Bce6bvqpWEzWAAAAAElFTkSuQmCC","s2_05":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABhklEQVR42u3Yv0scQRjG8Y8iWFqKGCxEC4VAGnPBIiSIaKFCqogJgoliZSUpAuls0sRUwbM5kv/AxkKrpEhhJYiKxaUSBMuUVwTTzMERjrtw7rkv6gNT7Luzw3dnd95f3OuWq6Oesad39MZBfl+e1rV3Rt/BPAHn8RPbjSZ15QD2EJP4lK77IgHOYAsPamynEQAfoYhCnXvdeQL24xsmWl2gnYBFzDX7x/IAXMFrPM1isSwBx7GKxSzfNivAD9hox39yXcAllCJGkpcotxuulR18jjW8uCnP/r+AI2nXlpNvEwWwH4/xHmN5ZBTNAL9jKGq6VcgbrhngQUqN3uFPXoDNPvFxGkfpkLyJBljVfhrHCbQQNeX/jCfYxFXkmmQ9PVuKCljV2+TE9yJXdWeYTuHvMHLZuYMFfMSvqHXxWQqLr/Aji4PUrsL9AM8wi/PInYVdDKTEthK59fEVg8k9/atKBEC4SA5+Cl9q7MORWh+1YfMiHaaTRpMj9AeHUI7cHyy7113WX4uxO7qoQrH0AAAAAElFTkSuQmCC","s2_06":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABoUlEQVR42u3WP0hVYRjH8U/XBkkhKCIapEBcXMQtpa1LTYLN1dIo4RI0NSTuEUouLZpNQqXQUjQLSYNg2D+CiFuQuTg42FAt7wG52bEr957zkP7gwMvDeQ9ffu97nufHgf5zHaovHD3ZWxrMxrfVP2qVnPcnsIz+Mh1sqy+0d57IlvfRgyq6UMN6K2G2Nr83BFhNgMcwiD6s4UORgJUG9p/DU7zA6aKOuLKHPefxCQ+iAma6iq8YjwoIp3ALT3C5FYCHm/Sd4fR0Yw5vozhYrzG8wUhUwEz38BlXogJKzX02taVq2Xdwt7bUjWkspPEZwsHtOoPb6Qe6EBEwUw+eYTGtwwFmGsB7PEZv2XcwT5fQgYsRAX/gNZYiOriJm5iKeAfH0fkvcEU7OIW7jQbeIgDn8QgPo02SWophoxHi1k6uXceXKHkw00tcw2q0uPURQzjbTLhmOFjDTDrSV9Ei/2JK0M9b2QLyAH/+pb6GG3ttG80E/LVDbRSTRY6dPMDjdeNpLg13UQBXcCSNp+myIk8e4B28Kzkv5vbB0uEOtC/0G/fWSfMtmq3UAAAAAElFTkSuQmCC","s2_07":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACZklEQVR42u3YS4iNYRzH8Y/LQgglxiwoioUiE42kRnJZGBIjNY3ChFKS3VhgwU4hYWEhIaMmckkWbhtJM4RySczGLbdyWZhSwuZ/6u11xjkzc27htznn/J73vH3P/3me//t7Dv/1l6tfNnN41eSywHx59/g3r3+ZC7QYj7CzuwvKBViDPTiHyVjR3YUDSwxWhTq0YHrCf1oJgFNwGLOyjH0vJ2AVjmNhb75c7DW4D/eywB3C7cTnH6UGbMY1bEF1wr+FDdgU4xn9LNUU12A9Nqb8LhyMzZHRqHxuWEjAXdiWxW9FU082RqGneAc+Z4G7GD2uqS8370sF12AdZqf8qzgWr2/7+ut7AzgXDViLwQn/ZVRtLzoLtW56AjgGi3AgBSZ25FbcKXQ7yBdwPs5gWMrvjJZyo1iNNNcmmYd2XEnBdaERE4sJl6uCM3EeQ1L+KywrxnT2tII/cQkfU/4A1EYqKStgB1bGNHck/Op4ll7HqnICZnQ/prsOb1KVPIEXqC8nYEY3MA2rU6Bjo/+1Z2naJQWE95HtGiKydyXGanEKRyKcFkQDspmDhuYMGq9wGc+j/UzIHAgj0UyPMPAJX/5wYJoR7x/h9LevHwoeFk5iATanQGpxNMZrSjnF3ekARqTynliTd3E6on/OM3mxE/XuWH/7U34DXsf6TD6NShpYM3oYUb89smB9Yr03RyXvYmo+1eztJskXtDWSz2iMDH8S5mB84tonaCvGJslHLQF1Nsdjtex/fSwP0IuVCgjPsARLcTPhj6uU/2YyuhBhtzHONi8rDRAeYzvaMKgSATN64L/+Zf0ClDt0wH4491AAAAAASUVORK5CYII=","s2_08":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACT0lEQVR42u3XTYiNURzH8Y8xyctopBjFAjGGkiYLahYk5G2hhliMl4VhoWY1jZeUhQ3yklAYFkazMaYIk0k2Y0OJKJNIKaUGGzJqSGzOrafH7c6dl3uPNL+6de7/PM/p+5z/y/kfRvSfa1TaUF6xIBrMl57uv2wlOZ4/jduxd3B02jC2bEpm2IJqLMYkPCk0TF/vpwEBLkcl5mE9JuMDeooJmMvF6bkGPMehYrq4ZBDvHMF37IoN+CsxvoSnif/jcBGPUBsrSbagKox34i6+YTbKQomagZUoRx/eFzMGk6rAMzQG8Mf4HeYm4yBuYBOmxojBH4lxF5ZiA74m7NPQhntYEjNJMuoIrt0T3JtRdYjNB5gTEzCZQMtwMmVfgfu4EBtQiMlG1KMzYZ8ZdrgD22ICZnQZa3A0ZHxGa8PReRXzYwJmdAATcTZl347u8AFRAZPH4yLcStn3hcRqiA0IL7ARh1P2MTiDa7EBhSzPVsA/4nOuF0sLDDYdW3Eiy1wLdvS3QCEB60MNTHupC3X5ntuFcPFmvAwFvCRVK1cFd+fdVJQOc5ztxTpMSNhfB3e249VAFx0OwCqsDnCVCfvP0KKdwsPBLj5UwBo0Zzkd3qAJN4f69fkCpu/Ps0L9qsnybB1ai91u9SUa1xa8zQK3P7RXrcOZcaV5XgcWhta+NvR7SV0Pv/ZC1Kp8AZswN0ucXcGxQlb6fGMwDdeM3f/StTOjtnB8FQWuvx0cnxjfwblUtxwdsDfc2o6HzHwngnIBng9dSJeIygXYaUQjKrz+AAPSbpLXJ52zAAAAAElFTkSuQmCC","s2_09":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABLUlEQVR42u3YTStEURgH8N8MkZUdhU9g76PYURYUqQnlpShT1JgiLyllo9jZ2PokPoGNlaQsjc0ZTZq7uLpze2L+dbrn3Lr16zndc8+59PPHU+kcjI5Ph0C9vTx996vRK5gFXMQNpqICZ7CAzajA93St4Sgi8LWjv43TaMCBH+M11CMBK13u7acWApiVOpqRgbCFg8hA2EvQsEBpqncjA+EwtbBAqYo7kYHQSF+dsEA470Uli95uNdIbHhYorZG1yMD2dK9GBsJlEYt5r7f8TWxEBsIJliID4RrLkYFwhfXIQDjOW8mygdVUyfmowHZu09k7LBAusPJbYKsE4AjOMBe1gjCEO8zmBU6WDL3P+jkwmPHAAyZS/6PLQb6ItPCJYYzhOQ/wMbV++vn3+QLgAimC/2UgZgAAAABJRU5ErkJggg==","s2_10":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABZ0lEQVR42u2Yv0oDQRCHP+N1FimvkKBiJBiMYEAL/yEoiKBgo1iEoI1PYSOChaKgIpoiSLDwCXwV38FYWYggAW0mcEIS7y63u4Pcr9tlWT72Nzs7s5Dqn2sgOMj6RedA768vv8YZ7SeoAXAEaACHWgFrQBXY0gboAw/AuozfOi3yHMHlgCNgPzDX1AR4DBz0yiguAR+BisZbPBoVzibgGHASFc6WxT5wCuxpTNQ54DounGnAAnAB7Gp86toxt9PvRiZicBi4BLY1FgsTwF1ScEkDloDzbo++a4vHJZVsJh0vXkJwN8CGxoJ1Grg1Bdcv4AxwFqjnjCiuxQWBW9PYkxTFVuNwcQBnBW5VY1dXFltXbFa3YWNwCrgCFjX2xWXg3gVcGMAlScILGn8WSlIyzVtiaUWJwWWxddLiYQ2FBZwD6kDespte2Mkv4BnIAh/AZyAUvrs12DHU3mtQOJ46LUr/B1Ol+kM/1Tws7Nx7j98AAAAASUVORK5CYII=","s2_11":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABVklEQVR42u2YMUsDMRTHfx6dHOrg0O/gx/BLWHAT6tAWFLRQUAtSTyjYQgvq4OCqrm79IOIXKNjBwVUHuwSRo6nJXfIS5P7LJXfv5X7kveReDkr9c6397mzUtqKA+pi//LQrGpttoKHaXyvsik7Opxp7E5gCo6yR7sU7QF144t6X3Uw0xjNhuANg1wZQUkfARPcwMVk8HnWyLO9MclBCXWDwl1EowA5wZWIYIgdPTeFCAPaB1MZBMsRnwIWtU0UwrGkeR4kQp3nhJAAHavaIEbCv9jpiBEyBnouBfAAOi4bVJ+AQOHY5oEvAS9dwLgFHqjIhRsBrVdMRI+AYaPvcSJOCYT30/RnKC3jrM6xFAe+AplQJlORYEPuSBaQN4I3vBWED+J3p3wOtEIcXHWA1k3N7oY5+OsB1dX2QzjlTwFfgGTgP/dtBdyZ5Ah6BeayAb5QqVQqABSqcK0UWcxV/AAAAAElFTkSuQmCC","s2_12":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACOElEQVR42u3YT4hNURwH8M+YMSN/Go3yKFsLmo0/KSVLNkpIFgrlTyiMwdjMQomysbMZNkgiC6VRFJElmaSmpqYkKaPZ+JPMeDPP5rzpdXv3enPfu3mL+61b5/zu6Zzv+f3O73t+95IjR45EtFR2Ogurm4LUt7HhmfacjNZYg7WNmKgtA3J70B/a93ADX5qJ4AZ0h3Z38OTOtJNlEeLpSH8HHjYTwckqtu0YwNJmCPFEjP0wijj+vz3YkvDuGO7X68Et6EUp7LgYFi0mbKp87jqx8R9r7sZN7E9LcBu2ZqzF+/AV59IQnJcBoQshCkewPNjOoh2nZktwOmbsW/zGQkzVQKoYxo7iNR5jBLfRGsacxOKkcLfFTBzFOA7hDxbESEk0QUrBQ7/wPtjuBtLXMLci3OM4UyvBaln4AUMNCvd1LMJFzA+23uCY82llpqPBZ/IqHkRsfTidlmAWerky0v+IF2kXnmgwuYGIXn4KGT5UyxksVbGtwCp8RyEhSaJq0BrGjlTYL4Vrb6Y+xV68qkdmChiuw2P9gdiVcNbK+JxELo5gIYPzth6Pwi1Vxih68HK2Qv0u1HA/gjenQ9gnK2SoFJGlcr89ZoOb0RUJaw8G01x1l/FmltXLVEi4JaGc2hQZ0xVJuF14Vk89+LSOcK6rQrCMMRyslVxW+vYzgdyJWsKadUXdEaMMR9N8m2RBMCpTU+GbZDDNZFmEeFkkWw+kJZeVB+9UFL238KTZ/iw8D0+OHDly4C8CE256FR6GUAAAAABJRU5ErkJggg==","s3_01":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACfUlEQVR42u2Yz4uNURjHP3fuvQY3qaFmcctkSRNWNibssBr8AzaUhTJJkczGgrEUQ6RZmAm5SkKJhbGQFFGKxRBlyChqYvya4bX5Xp1O933nvOf94ab71O2e5zk/3u/7fc7zPOe80JL/XAqmsrBzeVOAmpx49rfd1gR4NgOjwJ5GnaWQSeuAlcBP/ZK+zG/Nr69RBAKgChyQfTUwAnyYDWAncEwA85RrrgyWgS85g9sGnHMFWACmDP0t8ARYDMx4PHyO3NYFdIeMuRU2ueTwgBNATQB/xNhzRbU/A0uAvREAy3EBBkb7AfBSP1/ZCmzymegSmeWE++sQcNTQJ4CDenGTcW+ASdLLFqDfzMFi8jYwLy0GA09wa4Djlm0n8Fhe6SBjdqKkS26tGrbdwEW1K8A3l4VKGQEcEYN12QUMGvqvNIOk2KDSRMkVoMfQhy1wscSFwborNgC9wDLZhoDL1th9Kv5mxO5P4gpXF1eBGxaba4GHwGvpvcCANe8I8C4JQBcXL1JqsF1dAa4aep/VX9Ohg6wBTgNnBfK81bcCWKWIXW/YH4m9xOLi4u/6v6kcttHKYcMNauyQxpIHg1ib/oJl624w5k5a+conUQ8A9yP6twPP/yXA8Qj3vQeup5nxfUvdaEiNPp12SfIFWANOWbZ7wJlmAYgVCGPA4aRJ2TfNtIfYPypHnlRCfhXjue2u5LgAfBHB4FJdquLKmOvN0eVOsgO4q0PmtPoKutBP6v5c0bF9xv6cYt0W6+v26OW8Ac63amxfnt+IZguSAFiQ88W9EIfBcR2t5sqNXzMA1KZTdQfwCXgT18X9wCUtEmTEWKB9PeUbxU9pSUtawh+spnm8Ozd2JwAAAABJRU5ErkJggg==","s3_02":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACQ0lEQVR42u3XS4jNYRjH8Q+mLFm4TIoVyYiF0sSUZCGURoOaZHKbhOQyFJOlomTIkOsMC5QRYTMuG7NwK6JMRFKYhZSUpRQ2z+jfv/8ZM2POOSPnt3qe93Le73ne93nf509JJZX0b2tI0hkxtmJQQH399PK3PbSIHLNQ9adBhQacjY/4iQe4F/bdwQB4E/dRHv5RnA57Ls4XC3AS3mBB+LswHe1oQV20rywGYD0eY2JErwoH0InFuBXb/iXXD5TlEe4iVoR9FusSffOwKeyNhU6SSjxPwO1LwS2I85jWtUJEsBpXMQwd2I87if61aM2Y9xY1+QZML34y4MZFoqzCmqx7GQ35PoPlaE61XcIP7MaMHPOeY1lked4AJ+NVwm/GGNTicg/z0omTF8B6nAm7E0sjGuMxFdNyzKvDhd4s8DdZ3JGAa4rLt3ururAzY05XwF/o7SL9iWAFXqSujdupMeNxLNV2IF6RPqmvEVydgHuGCRlw6/EhMrdbC/sD11fABpwLuzEysys1pgWnwr4el/W0eNL6pbI+wDWFXZNx60/B8ahKco2RrwhuT8AtyVh4R2z33IjozIGC6w3gBhwKuxY3Uv3ncBDDcQVz8GQg386eAOfjRNjb0Jbo24rXkTTfw1+OdwNdefR0BtsS18ORsBdFllaH/xCb8TRfNVsuwFaMDHtUAG2JOg7eB/ThYnx2VuJRD3Na44kr2mdnY0bbZ+yJP1SvgMoCPB1l0jfsDajRURkXXFlnsD0q4pJKKqmk/0G/ANNycbEMbiMmAAAAAElFTkSuQmCC","s3_03":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADi0lEQVR42u3YW4hVVRgH8F8zWRZRSVo2NZQ03aSGLOgCZQndhuiiZCH1JBEF1YsFQaBSFgmRFGQ+5UNQPSg4GJRSkTRdzEibiSwnHcMszTRLp2kqsJdvYrdbe599zhkkYv5w4KxvrbX3t9Z3+3+bMfzPcUR2cMIpU/8TSv28+4u//x85Cs87DWeiHZPQgj+xD9uwHbsbfXgzCl6GTlyLS3BWYs1mbMBHWI9PD4eJz8ASzGzgUC9hIXZUNXFLnS94FJsaVA7mYh3mV93Qmh2MP25S2dqFeALjC+YHsRf7cSDWtSbWTcCMsN67qQcND+6p2wcX4bGS+dexGrvwW1jmXMzC9II9C2Ld/GZ98EE8n5B/iSfD+ftL3nEersND6EjMP4NHinywlonvxnMYl5N3h8m7I52U4Ud8jC2YmFCyE2vwfcrEtRR8DW05WQ9uwECdAbIVH4SC52TkR4U7vBF+/A8Fy6L4rsRp1+CqJnLnQARaT05+Tdzkv9BSUh3mJUy7ahQqz3o8m5B31VNJ2jAtJ1uNt0te3IYLIr0MRhX5rmDt+xjG0RnZzLiA96rc4MkJ2fKSaO3EsnCBbryFpWGJFH7AiznZFJxf1cSpdLCp5PaW4eac7NZw/I6CPcsjcLJor6pgfuE+/Fqw9l5cUTB3IS4vmOuNFJTF8VUVPDY3PpBP6oHJuL4CHauKcVUVLK3ZGezCUI29vzcT8kUK/pQbn4RDBWtX1njHtjr0Ga6q4De58THBQlJYhTdLlP+kYG4GTs/J9ldVcGtCNr3k5F3BFffG+Fs8jNuxs2DP/Qn/HKiaqPckZPcFZS+6kcVYGwH2C/pKDjQZs3OyDRHZlW6wNzheFtNwYw0f2hhVoq/GujsTsu5Uri2L4iUJKjUrUQLrxRw8npC/U08Uj2zYmLjFlWi0gZ6NpxIJeSk+bKQn2YGrcWKup7g00s7OEQ5XAx1BfhdED53F57gHBxshrNtDiTsS1eGWuImh+B0sKJlXBnWblzvoSBJ/Os+SsgpW7Yvn4JUatL4HX4WyrbgIN9Vwo7lBGpr+9PFq1MnFkSLymIjb6vDF/mDWL49mX/xZVJizcWqDQXIoOOMirCisdxV7khRW4GI8EEShHmyOPqcrkWNH/ePRC1E1pgTnmxpsuD26tKGg+31x81vwdQTdYfu61R+/tRnaPyGe+UcU/t5mO6zR+D6YLY9jGEO9+As8D8xeq2ReYQAAAABJRU5ErkJggg==","s3_04":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADqUlEQVR42u3Ya4hVVRQH8J+mOY6PKW0aHyNkJpESVJTQ40OETDkVWJI5IWQPoyChvkQQhUXQgyCiD1JgEZHTZFRkYppRhpiRJVlMVCPSYyKVih42mTX1ZV3Z7M7MvTNz51LigsPde5+z91l7rf/67/+5HLUj3EaknYamOf8Jp37a23m4ParKa1+CydiDbdVY8Ji0Uze+cShrXYZ2tGEmvglHB2wHD+w/3B5ZxejNwsRoz8XUaiw6FAevwpKk35u0x+KPpN+KmwfzksFi8DrcF0U2GetRn9z/JcbPi2jejmnowubhxmATnkdzpLQVJ2FOYK+08QlYEZhsRB168NpAMDiYCO6NSExPxhZmz9RjfsHc3lpV8R50YzRmVPD81oh6e8wb1gjClrjOR0cWzdw+CQzuqHUVw+zAV392Ik6pNc3cgo14DMdW4OAqvIWra0Ez03BXmbTmdhwuxH68HYU2bBH8Fl9lY3fjiaT/HR7Huuy5zoE4N5QU3xTk/CYuwP3Yldz/E+/iRsyL6t2KZ2uR4ln4EY9GynYlx1vJGoOC9sV1L07HX1EwXcPl4HJciUNx1KVRO5DBoCfpfxbYvQMnBw4frLaDM7E4OSE2Z9z2QaT8hPj9NJs/P6ofzq2Gg00ZoEdiUnY/tUO4E78HtTQUVH/JJmb3TivYUL8OTsc9OBh8936co1/irKRShUhoCwfW4RUswtJ48evZ87KNr8CCSPvDlTo4Lyq1tMAmPBeKJC2ERXgG42KsLVLZFgJiIXbiJRyfzB2PFlyLa2JsQRTd05U4eHbWb4kr577cxoaQbU3GzowrtXFYW5DqUytVM/WYEpirq7CIvghu3BJVPDVOkL5sTNL+Gu9hDXanaqbcZ+elwXezyzj3FG4owPEqXF5m7udYFsT+r8/OcifJemyvIHobCsa68XIFc99Inas0xc3xQbQcFxdgJbfmEK6jovIviuJqic+Bcmpnbrzj41yw9pXiZXk1DQCHDwQhnzOI+UvQUUmKJxWMbcLuTFVvLBCwMxLaSdP9YTa2NqKd2hmVqpkd+AG/YjWuwEOZg+/gVtwWQO/Fi8GX25NNLcX1QfYl+xkrg/tKm9xZhNm+eLD08gl4MsHKmEwcdIWq7gqV80KcGKtDxawp4Sr+GkkppjPRh4vxakGU+z2L27N+Q4bZEVm1p7at4M+jv5P26EzErqyGYP0N32dpGojtS9ofDYce7MYjwfg9BVErZx2xxpT+eO9/9wfmUTvi7R+qKtfq8GHR3wAAAABJRU5ErkJggg==","s3_05":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADIElEQVR42u3YW6iVRRQH8J+ZoWD5ECHmSyI+pBIFpV3MvGT6IJREl4dTVGp3M4iywAehRA0LCiqioCAICirNFxMzj3q8EdIFjhJ1KkzioA+KnCIq6mXtGIbZu332/rZH5CzYMN9/5lv7PzP/WWvNx7Cd4zYifRg3fupZQepUf+9/7fMq9v0o1lXp8PwKfXXhtWhfiMercDoyfRg99pJW/SzCR8nzjJj8F604+2PgeKUEb8ZnBXx2aHznUBK8A1sa9M+J7d7WKsF2Dsl9+LCJcU/hlVb/pFWCt+KdAv40lqI/w5/A+jN1imdjU52VejnaX8ZvVNK/CqextpMrOBfdBfzJhBx8g6n4Mxv3AlZ3iuAS7BiExr7H1TiR4c8PJpg3e4rvwvv5eDyLjQ3896MHt2Bcgs/CGGyvIszMx6cFcs9hQ4Ytw2IcxkBgR3EQd2eanIW/sasRwf87JNfUmeUqvFg42W9FezruTPp6cG1oM9/u3zL9Nq3BG2LmzZBbkp3sUgD/FtPwT4a/hGcGS7ALuwv4mgK5LnxcGLsYH+CyBOuN7HI0G7uhIJeGGnwXE7KxuyJ7pDYFb+LiOhOdhr5sJ37GRFxf2LGtONZMqiuFkym4McP+wleN0mphtSZjZmHs3kLcbFhRP4LXC45mFrT5Xmx1ar9HsP6poMXpGbYVD8fqNl1Rv4HlBfxAYQXuyXLzSVxeINdbh9zyGrnBBupD8WeLMvxe7MOPCbY5tPUr7seRpG9ihKsrMz/bgtwv7QTqAxEa5mYTWxj660vwLfg80lyqubcL+t0eVU5fFQVrdxyIeQk2FrdFWX8swQeydz/J3hOTWJGtctsF61qszLCLsB9X1HnnEG4qRIiH6pFrt9x6NbYlt68jLebkriqQW4YfOnmrO1jYbrg9tntUpL3rsv6deLCkuU5cmnbjgkz4Y6IgWJAdqFoWWtHstlZ1q9uR3NxqNh6TsnF78FgE6DN+7eyOe8bCOv17QnO9Q3lx3xdpbUGG9+ABfDfUXxZqZFJN7o3ceqQVZ50gWNPkpbGaS6Ps1y7BKr9uiQA8bMN2Ttm/zyHWVhO0GqkAAAAASUVORK5CYII=","s3_06":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAC8UlEQVR42u3YW4hVVRgH8F81kZJQpKYiFpGRhWQXSRQDI6spMCsUI/IhXwoD8cFQ0QpURCO6QRNT6INUmA9eiBIheiklr6XIqJSiVGCpUeJ0eZjs5TMWm7332fvMjBWc/8v51lrfXut/1nfdmxZaaOH/jUvSwVXDbv1PkPr1x65/5Esb6L6Gnfga6zD2YpO9LB0MGDT0gvgwPonfkRiOcXgCZ7GnD84ehRkYg4Ppwp/dpxqa+EtMKNj4DIb0gthNmIrpeBA9eAsv44cqJn4U45PxC3gJ3TEejHlNkrsXm9ER5C5YcR7ezXsgj+Bdiel3YAWW4YtEp70JctvwGYoi8ZZwpYYE/0jkMYl8XSJfUYPYcpzHAyU6q8OlTlYhuA4/h3wNjuFQ/MPUDxvhKRzA0hKdNbgfi/BTnkJbztx3WIzOGN+QozOu5NDxmIUFJTo7sAmvNJtm9uJUHNaDAZnnBsct78rMz4wAmFZw3u9Yi8eDZC7SNFOWqDvCaWfgvfCjFG/i/chno7ARGyKN5OGjsMaz/VnqPsV9NaP3KzyJw/1R6rKYGrdZBd9ETr2zDrkqUdwIazPj+XgmM3cAD2FLb+thMwQfyYxvx205rvMYJl7sdmshVtXY/xfMiZSiP31wEj4vILcQSwqeuzqiuwt39LWJb8T2SC/bMTmz3okR0YWsDLmzpM7uw1Zc3xcEZ8eGkwrWuyKfpbXzZMxNjwjOQ3uUzTW9aVivxTuRfIvwcUmEHonO51w0ANlLuDzMPSVcYGfdSjIzae27I4U8h9OJzpUVkvOCaBi+LdCZgtcjbU2sY+K0a9kft9mB3WnAV7TQ+ih9b5ToPB11+cWqBI8lchp5aQ46XjMY54fL7C7Raa9K8FWcCHlgRPH5JPp6wjR18T3ujvJ3IrN2qOg1oq0kIa8vWHs+NmwWW3AU92A0fouu6HAdgh/iL8yNqBb93wd4uw9eOQ9mXzV7U+pujnTU9W98WWiroH+k9YWohRZaaB5/Awy3omkIhRj6AAAAAElFTkSuQmCC","s3_07":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADk0lEQVR42u3YW4hWVRQH8N9kok3alXG6adlQM4mUqZXYXSmsh8ixUpKCgq6QvUQE3aMoKCnKJ5tKgtAcogtBQRcKokgi6OKApfUw6jgaoo5DOJb1soyvw/7Ot79vVCLm/3TO2vvsvc5aa6/1X5sR/M/RVPlydOuU/4RSO/t7/nk+7CCsP+FALnb4ML+fghZMRhtOxCgMoR8/oRfb0HMoFTwLd+IujM6YvwfPYxk21bNRvS4+DcvxEZZkKgdj8AC+w7P1bDiq8mXsuJayuZfiGSzEUQ1avhmzMRF92Jw09+C2uhWcjk/DtWVYH7G3C0eUWHg6Lsa32FimYI6LL8EXsWERG/AozsckXBQH50KcgVl4HDsS33ZgKeYOx8UdeLLEcl14OFy1C4MhH8RAHIjPsA47MbPw/cRwe3ejFrwH80rGT8iMvXfi1C9NjF2H2xo5xe24psbGN+OTOg7JfRESRSzH1HoVvB2nZGw6JyyUWyefwIsJ+ax6YrADLxdOYS9ewA+4IBGrrVgTsVYL63BvQbYvDuNATgy2RPBWYgUeiwT9dpVYeiXTir/i64Ls2pQVqyl4akL2QcVzJ15PzJkb89oylHwpYe22XAVPT8h6E7G0IjFvHp7OSOpvRGIvei6LLBQp00b8kUjSt2A8FhTGrsc4XF1DyT8L70fmWrAo3xtBrErsrUrIr8LHNXLlX42ymaHC+9gaKekhvFolJpdVy3EJ7Mt18ZZExSijVhvwSLj1hsLYgvi5uwvrtidY0WCuBdcnepfJNf5+U1CxtxJj87EykVbaC7LNuQr2JWSdmbV3CV5LyC+LmNyPxYX990R+zKokY2KBymQ9A19GFSjDAL7HcTgnkb4mReVZXBjrjjjenUNYt0fMzSn8zFDU3VrYEdVmWihTiXNxRZUavaYeuvUUtibYS1cd7GV+ketVwdboV+omrM24PEHXx+PHcGctdEc7OrNkzh1BbOvuST6PWCqyl9k4Fj/jtwwl23FllbGVQUIa7km68FVCfms04z3RHxcJxlQ8GIfquRLlbjwQdzPTggBUo/+/hzX3Rs1uwjE4s2TvVbg/QUL+dTeT23ZuCUs04+zE+OggrCcFCz8Zx5cotxqLotEy3LZzP77BTbHwUIONe198v/Bg3s28GbR/RgR+Z4J9V2I73sO7WBuhcMjuB1txXjDhCUEWmoJG7Y76/As+bPR+cLjXb/143whG0Dj+Bgx4zJivrWc5AAAAAElFTkSuQmCC","s3_08":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAEHklEQVR42u3Ye2hXZRgH8M/cbFtNrbScWt5wFKJEV6EbFEGB9EeW3ajQoFCjtJsrgyK6gVBEFzCCLhBeiqCWEHZDiaxRDdrMGWXOlpG1pmXmZbr65/nJ4XTO7/fbXFSw56/3fc9znud7nvt7GKRB+nepIrkZMXrqfwLUr9s3HlpXlcE/G9V4pQTfBBxT0IEtJfivQE0puaUAXo5XYz0ej+bwzcSlOAO9+Arr0ISfMvgvw2uxHo3H8wBUJjc1dcclt3fhIQyL/YX4MxQn6URcgrmYgnGYjj/Qhh9T/HPwNI6M/XmoQwd2wL7dPx9iHpID/CTcgTGpeF2MRtSnvFCPUSneyaE47dYHUry1WIhJWUDyAO7Azozzo/AYFiTOenBEBm91Sv7NeBETM3j3oKsvLt6N/ZiKYzMy/9SItY/wWyidiIKA7XgPqyNhZuPBiLc0dWEpXi8cJF1cLEmex5eRJONSz4YnEuYtNOMgpkWcbo13eyPRlmV8KOzDTXijP0kCnfgmLFmfER7n4kAAfDtANYflduHqIpbrwBIs/xvqMi1YoCb8HoLSimpxa7ipPZRKZOfdGR9WiNslWFFKeSkLFmgLPsVpGSCrogQdxIdxdn24dWSGrO8xHyvzlCUtWC5AEVff4uycxDkdJ8Tz23Is1x1WXV5MURJgf3rxWdGeGvrYYrtwHdYMVC++EbNiPTSS4hm8GUX8YZxSJrgO3BPgLohiL7K8ImQu62svvgYXpc6GhrDV4a6V0eqK0f5IiFWxn4uLUzzD8gAOKRYKGWd7E+v10fqKTS290XdX5I14QQfyBBQDuCenPCSprgz31kQBLya3X+PW3hLvzg/rVBbhGYJb4sNuT7i86OBcLsCXo49WxTDQk4ijBdEhKss0xCL8gheixFTEMNEbz98dyJF/Dp7LmWBK0SN4KmeIzSwzfSnUMA/P5oBrT/TW4+MKkKbzwxMflFuo+wLwzphgajOedUb3WBUDwwacmRp4kz16ZGR/10ABXIgnciy3CTekrPID3ok7yviMd2ZEsrTHPHlYABfj3sQdIg1uKT6P1jczenJNxFknxua4e0YU/o2RjP0COA9P5oDbGgnTFENpY4xeBZDDozusDbeOzUjQgiU3J68Y5QCcEBnXGF+ZppYAU7jhzcJVUZIqIvZ24ZPow5/FjW9yhqxzYoTrxLZyb3UjQmGW5bZFDXw/9g1xS6tO8dUnJp4W3I/WHH1XZli4KMDWHGFf4Npwa8k+murn6yMU1uTEcltfJ+ru+KrCNXEz7stQsDNCYlQMsj34OmJvbXSQpMzvcHJiCtoU4bSuPwPrFLwUcbgIH+dYqiEuVmOifXXH9N2Swz8p5B4d9+XmvE5STqubHnytA/wTa1rU1ZbD/bvV9g/9Zdsw+PdzkP4P9Bf2Xg7byWqrtAAAAABJRU5ErkJggg==","s3_09":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABjklEQVR42u2YPUvDUBSGnyb90Fasi9bFQSfpKuJW/4abOIn/SkScBTcRXZ0cHJzc/KIOasVCatvU5SAlmOS2STwx9p16L4fm4T33nHMTmCjjyg0vqrV6KqBazZvv31baHcz77K8DDXG4HRAXh1zABsrAKXBlArgH7CgYtgzsDm/4pXhaKaNl74Yf4IsS4KspYEEJsGhaJAPP+hnYAm6BEtCNWJg9MeEEWB2nir16Ai4ScOw+DNC0D84ASwkAzoYFmAK6QCcBwH5cgGr6s6NuFG0Ca8Ac4Mh47AMVqfZj4FoLcAHYDhmLThTAqCkuASshMfOaZ9AF3kNi3rSLJOw/bE3AgYytIPU0AS2ZMkGqaDv4meQzoraZB+AIaEof/JAz1wWqUkRn2o36EDj33OUG4lwPuNMGBHj8t7PYGiGumMDz7bgAO3L7jVtOZq9bOc+6DlzK66gt7SPKsXLlpakxLuBPABu/YFjfNMX5tGTUD3BRCbBm6tS+VJgFtBJqMcNpLQBTwEFgMaTxA+ZEmdcXN1FCajAuS2wAAAAASUVORK5CYII=","s3_10":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACa0lEQVR42u3WWYiOYRQH8B8jS4SyXbhwY2uGkpQkuxDKmqQQF5LdlVxwIXMjyQ1CSZZcKWFsWeNGFDJEEkPImiVEWW7O6O3t/Wa+4TNJ77/ees7znPf0f85zNnLkyJEjxz+NJkmhXZfyf4LUu+e3f62bldBuX0xBZzzExlIYLQXBrtiOkWiV2F+FI5hf4L8+aImrdRlv+ofkRuEsJqTIQUfMw4EC/47HfpzD7L/hwRGoQouMs0t4F8Rn4h7WpnS+oWd8w+OCO0rlwaHhuTS5T1iDIZiIo7E/KcPGm5S89Xc8OAED8BY3g9RQXMjQ/YpxuBhyP1TEulWG/qCU/BG9cLcYgvOwqwEefRzxOCdiqzWWFipngVkp+UeaXCGC3bChAeTuYDSe4DxOZ+jcSskr4xJJvCw2i2dHBsINrI6AL4RbQQ7OYC5eJ84PYmHK/qaUje9YUmwMtk+sy+PZ2tVBcFoQq8Zh7MEp9MAHXA+9cZheoC5uw8liW115xpOkcTN0ZmaUjks4jkex1xn9MRltM2ztxnrcL7bV3cZmrMhqk5HJU0Ouwt7EeRmGxVcfvmIdKn+nk6yMWx+K+KqJjtA7QQ72xdM1BK+wJWpoZWNNM4PjaWuxOLKyIvrtM3SImroohomipplSjlv9cC0hV2EBnobcK0qS2N/Z2ARrR67TkRjwHsdwBWMwNqFbEfFeJ8Gy5EHLNp3+lOALnIhsHhhx1ieIdU/pHiz01F8+vizZuJWFaizDcjwooHM/xqx6UWoPJnE5CngnNMfnKNx3MCOyWX0ebObvojrI1Pb4moYaaKrxUCNHjhw5cvx/+AmKr4uAdDubpQAAAABJRU5ErkJggg==","s3_11":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADBUlEQVR42u3YT4hVVRwH8E/PmUGtadw4wphuosBAMFy4yIVikIT5JyEqZVokbXSRFhb5b0AjpXAR4qY2Eqmo5WhEIUQFLYpAo4WLRFR0puYtKk1HRsfRzc+4XO59777ne75Iv3B55/zO75zzvef8/t3HffzP8UCy0zXlif8EqYtDJ/9tt+XoPIPl0b5aQa8RuIn2OKzP8XVyMG/jNVjUgsPrSRMs5SgOteh2/0gL8gjeaBHBa2lBWxHnCZzC6Rh7GGNhPx3xO5azVlvY8RVMCtlwtGdXO7C2CoabxO9YgPN4FDPxC87WeEJLMIifo38cT1aaUCq48F9BDo7iMFbVSG4v+rE5ta5GEJyA13AQt4PlBmwvMHcG9uCl6C/CIczCg40i2I65WJiSv4V3qszdhN6UbDmmV7DbmgkOYyc+zRh7Fxtz5vUnTi6Jw2EqfzaK4Fg4RV9smsZWvJ/oTwubW5Khewhro/1QtY2LprBxmIoBrMZkPJXSeROX8V1cadbJfRFXfq7RBGE0fgfDHr/FvJROX4X532BxtcBc7xVnxcYXw6uL4DOsqCe1lNSPIazD/ip6ByL2Dd1tgnAhPLhS7v4QJ+vd4E4Jwo5wojw8fSeL10KwnOo/hk8ShW0e+uIlmk6wJ9XfjJUFS7X1kRpr3r9U58sczSH3VeTefRlj2/B2s07wejjE7TT1XIbOwSgoTuH18N403sMHif5IowJ1R3xIzcPSnNy6JfES5Uhn3RnB/A38g4+L7F+U4Hi8gmdzMsTzGfJBzMcPGWmxDydyKve6rngkAvKPKfmXeLnK3BcyCozf8CsuNYrg3+EYvUHqEnZH8VmuMncQy/BRFBPHoq48G7bdkCt+BHPwU2w0HJWJqHKuVyDaEyR3oQvf40yMPV4vwbRtTAkvvRBfY+1R/20veAtjsebE+OB6FZ0R7OsiOJohmxZPMzFa1Aa7WvTh3lmU4LUWERwpesX9MdaBi3fh361S2PaRogSPxNMd3tndRILlRDQYqDXMlHNKrWZgwH3ci7gFml+dBfiM26IAAAAASUVORK5CYII=","s3_12":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACKklEQVR42u3XS4iNYRzH8c8waWTKilFoWJHSoEhZzqRcV3KPcpkFMpqQSyaXGSIUCwuyMYVESk1NLknZUKRRU8qCmozLyoLYYPMcPZ3ec+GcOecs3t/m/f//7/M+77f/c/k/D6lSpcqrutgZ3zSrJqC+fhr8a4+qkUQ1Y37Si2oDrsRrvMNznM1uUF8lsOXYg9as+JxqA7ZhO1ZHsV/RSHZWC3BRgNodxW5jLJYFvwMDlQacGwBORLGBkMVGPAqxw7hYyUXSFCBeRnBvsRAtGBfBHcHJXB2NRAbn4UXkv8fWCKgND4J9DN35Oit3Bg9kwa3HtAhuQQTXjaOFOixXBifiIWYH/xbWJCyUp8E+F4a2oMqRwal4HMGtSoBbHMFdxd5iOy9HBk8jU8RbEraKbbgS7N7gF61SM3gc64L9OwHuUAR3DZv+9QelAO7Mmkd1uBf5l9AT7B5s/p+fjI6dhsYJxX7XipsJ8RloCJvu0hDbFaZB0fr57UtJ58HJGAr2+VAR2hPafcYW9FXqPDgJ0/Es+EO4HzKWrY5QTfpKXYHFrOKZ6IoWQ0ZT0B/5w9gQtpyyqRBgLzYWaHMd+/BhJIp6PsAbWJvn/YVw6BxR5ZqD+wvAfcflShwkcwG2F/iuC4PVAmwO9TWX7oZiXxElzcEdGJPZM/EmlLFhvMLBSl5ikgBXhOcTnAlD+QMfq3H9q8+xAPqxpBZu9Elz8FStwOUCvCNVqlSpyqY/qD9gjxuoLR8AAAAASUVORK5CYII=","s4_01":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACJklEQVR42u3YTYiNURgH8N8wLGaj5GMki8lGExa6ysdCoSR2LKzUxCw0CwllRdmIKV9Nw2J8l6gRFkpZGYvJ4C4wKBYWyIiRhKaMsTn0drtf750z1033X289zzlvp//7nHOe5/+81FFHHUXRkHSmzW6tCVJfhp79tSdNwPobYi7WGHGtLdiO+RhGfy0R3IWjCf9nrURwLm5jYWJsCKOxCI7nDHbgUQ45+ITsv4zgEmzFzgLzrejGIKaW2O5fmIwmPMfN8RJciotYUOK9HRV8+DDW4WGlW7wHA2WQqxQ/QsRTn8FVuIPOKuToKWkJduAc1haYfxKR3CvcTUPwILrQUmC+N2x7LNxLc4vPoq3IYu3owWKcxEx8LuPSNWAsvNuO6Ym5bBqCcwqMX8ZxPAj+4yLpphiakcGa4F/C9XIJNuepBCM4gtN4F2E7M1iU8HvSJOr3+JYz1oX9Ec/bXswK9ij60pa6vjw5KiYyCftwJbW4Nzx/sDqUsBg4EEobfMSJSmrxEA5hc/BXYF+owfOC3YKv+ZR5gUB8xwysT4w/xYdKxUIW17ApIUg7w63dFimaV2P0JG+C7hNU8vJI5G5hY6mepBw1cwW7g51LrhsvgmxqDEm4GMZCUJoCwSh68BiWYWXO+OtQqycU5aiZtwUS6Y1qtKDl6sHzOJXw+3GmlgjChYQ9EFJETRG8HyI5gpfV+suQtidpC43NYK0SrNrlqKOOOv4X/Ab5M2a7QqRmwgAAAABJRU5ErkJggg==","s4_02":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACO0lEQVR42u3XTYhOYRQH8J+hWdjI18xoiiwUIhGykA2JBSullA3GhkIWSqJIPiML2Rkbiyk1RdT4WoyMhkJDk48URbyMMjFk8rU5dHt735m579yZ3vL+63bPc57n3v73ec75n3OpoIIK+sSI5GBM7cyyINWd6/xnV2X87vlZk82SYD0acC3umWBUhgTfYCKWxTUWR8tpB+FLwj6CZ5haTgRzeeNpuIedWR/xAizCN/zMz/Y8jMR3TMaaAvPjcTzINqI9C5m5iFVDoCCvsA5tg5WZ6iGSuCm4jT2DicEa/BpiLT6AW1hRCsH3eJshmedF/ItxFjtKyeKODAkew6Uic5NwAofTZvHdEN76hO9mitjsxQR04TNWYy3OR9bnYxfmYOVACd7ByZAHeIxDeBRaVxOh0BfqIpb/rmvCU2zFxgLrZ2Me7g9UqC8n7FnxhblEnPaHdwXWPcSmyOKeAps1Lk0leYLOxHhbhnF5EPvyfB/wOm2p2x/VBGoxN0OSL/E1Mb4em5KKYFPimKr7k4SUWI7RYXehudR2qy0qAKyP7MwF4R8pan4PzsX7NmBzYn4vWktt+ZfETtZlsGs3olfsxIzwfYyPLrnlb8WVjI51acjX9IReNmTRUZ+KWKzC7xSdUm901lsS/u0J+0Gx2EtLsGOQ5W9h9JhJfCogNUPeURfDmQK+02gpF4KNuJCngS0DeXC4CMKLhL07+sFh/e3sD+0hyD3RGSk3gs1BrrvA319ZEISrKqiggv8MfwBiwnZE/I9G7AAAAABJRU5ErkJggg==","s4_03":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABrUlEQVR42u3Xz0sVURiH8U9qcUUhWqQQaCj9ANfSIi60chcEZdSivZBCm3YJbaJaZOSi/oagFoFBFLQMhKBFSJs2gZu8QmWiJKa3zSGG23id0RnuDc4DAzPnywwP857znhkikUgk0tYcSF4c7h9pC6mVpU9/z7v28Zx+HMIWOsPYYtGyexEcwARG8BvdYWwe9/GllYLHcQfXUrKvRcvlFTyBexhPyR5jtoz5mFVwCHebyE2VtWA6cshdTsmelCmXRfA0ZnA1JbuJybJbTrMSn8QDnE/J1nEEV9CHbdTDkYc6Dob7a3iWVXAU0zvICa3lVsEvq4ZNvNhNcAC3m8j9swMVRF/oFLvOwUV8a9Eu15O1xLMYRnWH/AdWUEnMpb2wFeZgF9bwMavgB1zCHM6k5At4GnaOyj5KXg9VrOMn3uRZxTVcDI34QkNWxeuQlUpn8qLSe7QxX8X7UO5TDdk5/MK7oqU21pYzC8J3vMVZDDYssLFQmvmyBDty9KgqXqVkD3GjlXtxkgk8Txl/hJet/JpJ9sgpLONYKG9vaLKf20EQlnA9/s5FIpFI5P/gD+RdT2r7CuNiAAAAAElFTkSuQmCC","s4_04":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAABqElEQVR42u3XP2tUQRSH4Ucj0SKwihHtRCJiBJWYxpDGwkZE1NZGwUL8AhbBP1hobyUSFBRT2EStbPIJYmEhpFIkxsIoKBFFhRBtJrIMM+Yu7t0sZn7VnTPnHt57Zs7MuRQVFRWtba1rHjS27+sKqIX5mT/P67s9gxtqinsOh/AJ37ERH/AE77sB8CROJeyjGMNc1UA9zYNNfdvaBfgWW7E3sh8I9pf4nHv557ePtQO+wyPswf5o7iD6MI2vqwW4rMkANBjZh9DA8xRkJwGFTG7G4cg+jC14gS85wL8Vye7wAYvxeVlBv0LsHsxgCicwEPmdD/GvYb5qFe8Mx8QwevEjznSL6g0ZmksAwgUs4XoKMgU4gLPY1cHz+GIonCuYbZ5I3SSNDsMt6xh2xMYU4ALerALgs9Qtk1ri17hfwx7sx5GMz+1W9uBscG5nFR/HrYzvnRzcSsfMqzYu39FMBd/FjRxcnc1CfJucTtjHcXWl7qbufnAiA3evClydgCN4jDOJuQe4WbUvrGuJL2X6wYe43Eo/WBfg0wDxzx11+WkqKioqKvrP9RtBwV0Ii396nAAAAABJRU5ErkJggg==","s4_05":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAByklEQVR42u3YO2sVQRTA8Z9R4iPKbbxGMAEfhS9MQBCrYCVCKj+ED2KjlYidlaJgI6iIdvYp9Dv4bBVLQVMkahE1iCb3Xpu5sBn2ho3OcCXuqebMnLPz33NmZ84OtaxxWVfFqDF8KPnE87NvK9kNJJ53OPWLpAKcwAPcwVhKwA0JnjGCWzge9CVcxscUgOurGG3a2uw1tAfTOFboO4JRPMfXXo4/Fz5lBzwYUjpRMnYY2/ES3/oBOIK7OLWC2zgaeF0GmRNwZ0jriQquR9Esi2QuwP142COtK0WyiWdYyAm4C7cx+Qcf4zi24VUXsirgavbBazhd0r8sMviB7yV253Em5z44GukdXEELezEU+tthX/yF65HPgZwnyedIv4SbmMHmQv8QXuAGHkU+S9iRK4KNQvsC7oX2YGS3GNarkNI2zgZ9C+ZyRbBb0kwV4LofWidKfVHO4XHh5Mm2Bp9gH+5XsG1H+tWwf74JKZ7LAXjxL878DziJ3TlTnELe96sezCY1YA1YA9aANeB/ANgJRWtXWiXFQl8BB6KacGOiG4tkgG3Lb8laJTVhXwHno3/eGXxJBZgiFdOhqh4LdzHv8DQV4D9/gVnLmpff/k9f7bXTiQsAAAAASUVORK5CYII=","s4_06":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAB5UlEQVR42u3Yv2tUQRDA8U9iEoMGEvyRoJWNTfAfCEHETqzsLBUJKlYKCiLYCMFCESsbC8VoZRNRQSwtBBFULKxsRFQuYkKEiOKP2MzBYznNu8s+OeQNHLvzdnf2e/tmZ2cftfzn0lOm0/DYePaJFxuvSvXryzTfNoziKxbwNtcfyQE4gakov+AZruJptwBux36sD30HHucC7M1gYy0GEr0/1yvOAfgdiwV9KXyxawB7khXrx5puAqxUasAasAasAWvAGvDfAZ7EdMm+v1o8O42jVQIewBlMlug7kOgncB77IvOuBPBdlI+ws/B8uUV2U7zrTOFS1H9UuYILhTGz2FvIBweTdOt91I/hYmJjrqqUf6RQ34AL4Wu9mMeW5oUNW7EH5zCczDfaDmQ7gJ8TfRz3cR0/kwz7YLSPJGM+VbmC17ALY4mLHEr6bYpfKnOYqdIHH0SoaXQQzt7gMJ5Ufe28GeVlbGxj95/FnU4CdanLzeDQ5qL6MnbpJIZWGDofK3c7bfi29LEywCZkI+Lhuj8Ma4R/3m3VWBZwNWfxDE4ld+KmfIhT595qz+JOV7ApL2J37o4vCs04eBw3/maz6ldclOcRIyfC3hHcWslmWcBcn9+u4HX442zOdKsvo62HaqmlffkN01dag8WUE/sAAAAASUVORK5CYII=","s4_07":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACdUlEQVR42u3Y32tOcRwH8NfYWDbmBkVKueLGzwlFmV8Xyh/gL5Ab7EJoKZQLNyiauyWXIkopxQghF0wi+RFNsq0W5cGMzc3nqcd2zjy2sx3hXafne76f0+e8n895f36cw3/85agYuFE3Y36uhD50PP7pfNyfHsHKIWybMQcf0Z8U7QH4hurw2YZbo0lwMfZhLt7HzZOu7Y/fvjiq47wdl3Aq1pkTnIklsZ46DL+zsRI12DMSgmkaHJ+RhHbjIuqzJvg5Q51vwpasCY4UX0v0KSLYkKUGK37Dx3XcjUSaHHu9JVquxGtMyLrMlIuXOD7SbB3NR7wca0erUGdBcB5a0PgnEHyOdym2/TiYN8EjQSQJtWjCtjwJvsFJ7IgWmITDOJAXwWIZORZHEmqwF1vzINhXsm6OxCiktMrmGDhyy+KO0OTRIa5pHKkm0wh+SunH/Ql7Tdie4qcOJ7BruAQHTS3VtdOKvbQHy1BVYj6LRwl+7sYsWJ/SnRbEn7v9K0I9ha6yCH7EtdDcuhLzBTxM8X0l9LgxJXE2oAv3siBYxDN8weo4v/qLG9yJCC7ExAR7fQwNN7IiWEArlmIWzg0RwSJaw29DSiTXRD29nwXB0hZ3K7TWXYa2n4ZMliWMWRVYH+sbWRF8G8nRXWbyFWJOrMGqBHtVPO7OgZEcLsHh4mpoeG3CEDwxXm17cDMvgkIaU7AiZXJfhO94gUIeBOFyFP71CbZJUYKe4MFAgmP56eNwtMWvKfbesXyrS8POlFHsdCRV2a1uNPEqAjMnhtwzOBSlbFCSVBp7tMfA24b5OJ/S33MjWEQLpkctHPMvC+Wi03/86/gBSvGYfoKUc68AAAAASUVORK5CYII=","s4_08":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACb0lEQVR42u3YS4hPYRjH8Y/L5FosiDI1SZQJ5TKuMWE5s2PJ0k4WLsnCQmSBZtw25BYpSTEWSpFLLrksLCQWY4MaiVIuMzLG5hmNf+ccf+ac/0x4Vud939Pb9/yey/u8h//2l9uA0olR42r7FOj96yc/jQf2dwUH57jXBEzBEHQleafEut8Zibe4ViTgIqzGLAzC55K9k2C/xrtj0IbtuFwEYD02oaEXe0xCbRGAq7AGS3L40EF5u7gRO1CTU5h8SJr80yyuCcCaHJNsQJ4KDsZLPMAIvIjE6IqP/hLjasyNTK0oYGu493iMX/VYqw54WIfFfVkHXyXMdcNNxnxU9ZdC3dMW4gim9najIo66lWhKgevCp74ErMM2zEtZP4ZTGUdfoYArsC9OhCRrwW6cjwyvaAzOxOZQMMnu4zCeldFE5K5gI45mwF3HHlyK8fAUYbqKULAOG0LBJLuF/eHWHz1xijBVeQMuw4GMmLsR2XyxZL4d3xKag/Y8XVyPLRlwt7E3AQ46E4S5iod5KViHg5iWsn4z3HohZb2qJFGuYG0kUK8BG7A+A+52uLUlY4/RPZ7vYGca3O8CTo8iPDtl/U7EZMsv9umIjG2Lj72XRx1sjJjLgttVBhw8jsx/8yu4cgGnY2M0AEl2t0zluq0NzXkV6uXR89VnKLcbZ4q6F2cBLsXWDLfeSyjCFbu4L8ChaDrT3NqEc0X/WUhTsBPDMpRrrgRc4l106Mix3a38QMwpAb0fJ8TZooA6Pr4pCxCeR8WfgaF4Gm49XaRipYBZZeY1TuAdJuIRTva3v1utEW/jo35V3MrtZvoE7r/9E/Yd2Px7fYTtvC0AAAAASUVORK5CYII=","s4_09":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAChElEQVR42u3Y24tNYRjH8c82YqKJxmEQRk5hhlKouVIuyCEhh3IoKTf+EzfcigvGBeWUcYEmRk4JiSK5cSGnRhQSMxjbzTO17fbae2xrz95pnloX633ftd5vz/t7DmsxZP+5ZfIHxjQtqCrQp+6nf9wPq3UP1jzg8CrtuwGNeIz7tQS4GOuxGqNxB/W4WQuAzdiKvRgXYy0hs58BWzUNzsc2bMqB688iu9FWTQ8uxJ7Q3YwC83Xh3aoANofmNmNqwprncQ064DJswcYicJ04grtpAE7CTPwolRoCaD12oSlhzQMcxZk00swirEMrXqInclgha4u1W4vAdQRcRxqJujWibydm4SGuJQDOCr3txMSE993DIVxOo5I0hzd2xOYwBWMLrF2KtaG5JLhLODFQuFKATVgVRzU7Z/wLevPWLol8tim0Wsi6sB/X02oWWrAmylOuvcWLnPt5OdFaDK79b+FKebAFywuMf8SHHM3tw/a8CpEfEAdwI+1uZlyC1nrDU9+wMkpYEtxtnCwXrtxEPT4CJ4sVRQLiNA7jSqX6wR78KqDTuZiABkwr4rlj/wpXCjApgCbHlWTncRwXK91RDyujHevCwX/RXKWaha84F8eaGlyaDeudgLs6mB9N2YQgKWQNmBPPNGI6+mLuB97hGZ6kCdgX3wojBtj7NcdR10fqqYu597iFU2kDjhogXG7tTsqb2fBkqkc8MiUZnQ19Pkob8HMcc12ZYO+iDrdH4k49SJ7iQnwyCj32H1UmgicTY/16rY+1bwKqMxrUikTxfXyPqjE850/Yz0J/xQJ0RET+y+i8X1cyzbyKqz8AMiXelQ059KF7sCtJahtWq5IM2ZCVa78Bei1/xyicVSYAAAAASUVORK5CYII=","s4_10":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACmElEQVR42u3Yy4tOcRzH8de4hJIRxkTu95lCk51kay8LCwvXIlkRC+UPsJHExtJGVhaUFKLkbtyJkvttJIMZ4zZj831qnJ6feWbmPM8jzadOnfP7nfM77+f7+97Ow4D+c9VkB2rrG6sK1Pr23h/Xg0p4ZiJmVwt4SA/zTViHaTiH3f8S4AJswZq4XoQOHMa7SgEOzg4MH1kHk7AN67tNjcQ8fMGlcgF9a2spyQenYEWR8enYFEdFlALswKPE3DxsxcZqbvFr3MD4AMpqDGbFD7xczi1OAcIrPIntnllkrXGRftrQXA1AeInzAdmQsOScWOdSNQDhY6SVsQGTVV0ET1u4RU+ahh2Rxi7mASi2+mJYMbXdBV+90gPgEhzAMlzNBmNfAQuWfBn5sDEBOSUsefMvgA1YGefz8RwP8wAsWPI2FgZMVuMxF99xPbHGOKyN8/pwj3t4kQcgvI8FRycsWRd+9j0R3ROiQhU6qcmxzi28ygOwEN1PY+FilqyPFPQ5XpwNknWZscnhj9dKLXWl6HJUk6OJ+caoOOsz4yMS9w/tTakrVXewD2cT8wujI+oO+QGdxVJgOQDhdFjy5F/atu1YFdef8LNUliHy0QPsQVfkt6xmY0NYfGpv3psXIJzAMxzE4iLzS7ELv3qzc32N4pRa8Dby4YxEkk59lR3LO4pTOh4+d6GcDWt/1Yzl2F/ur7qeVGgcvkZkDoo814Y3uItW1FYacDo2YzWG4XFAdQbkD7RHWauthgU7o1kd2y3X9VddefrgUxzK+fOzK+8gOYOdOJIT4KhyBMmpqK3t4Y/90c9yVZJm7I0+sSnG2jNr1ySABocft6S68LxK3Y04GjC8Fz5XE/e3RhNc1loM9yv118eABlQp/QbplqEb7Y2qpQAAAABJRU5ErkJggg==","s4_11":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACWklEQVR42u3XTYhOURgH8J8ZikkmMiayoCYkn4lQyEoKs0Q28p2NIqVomAWmJAvZWBHFwudGGkahka+aKV8LxYYY32R8RNg89Ha7d7zzzoh0/5tzz/Occ8//nuc8z/9ccuTIkSPHP40ehZ3K6tH/BKm3bXd/Pfcs8R3jMDw+sCf64Rla8BgzMAqf8B7leILmzi5UCsHZ2I4p0S+P9gpW4wsWYW3BnG94gHoc/pMEa7Efg1J8LbgdzzfxEX2iX4YaHEIV9hS7YHlhp3ffqo7GLsUuDEnxrcPWgn5rEJ6EgYmxc9ALF7IW+tz+vNMEa7EbQxP290FuX8qc+7iHsRic8M3Ea1zrDoILcDAlrC+xMUKehYe4FeEdlvDNxStc7wrBZdiLAQn700iEE0Uco0e4GCRHpJDsjaYsgh0lyZLI1oEpviqsjN0dgK/4nlJjy/AhSGQV2U1Rjuo7k8ULI3QVHSTX4m6szdvwGQ1JR1nK4Mmo64Dcn8LOtI9OI3gDp/6Cwp3EkWJDvBnVWJ7hb8OdUIiKaL9lHIXvaI/6OTbjfY1Y31klWRGLL85QjR24XOTujMSqDIKXoniXpCTH0RfTE/aaaK/G7vwOayIqSRzFvK4W6nNxW5mWsE8MZWkORclCQyRdEsewAe+6Q+oaQwkmJOxj4qy24k3KvDpsSbGfx/w0cqUShNPoj6kJ+/gIeQteJHYujdzxIKc7Lws/cTbmzErYR8Q9sSk0+kzcfpI4ENnaXizBUi6sdXgbmfnzzleJuwVhvhDy9TykrjI0ue6/+yfJkSNHjhw5uoYfskGPn7Vp1zMAAAAASUVORK5CYII=","s4_12":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACXUlEQVR42u3YXWjPURgH8M/G8rZ5i01x4RIpV14u3CgvKVKSKxEX/yRFSKMNIRLlLRTyElqJJJRcmyQXokwtKYQhmZLNGDdn9evX/9/+235nk/bcnOc8v+ec8/09zznP85xDP/3nVFKM0oiqKZkv3Nz0vCi90gzXXI21Wf/IwIzm2YOawJfheFYAs7Dg7gQ4OIYNWQEcUIzS4PKxhT7VYFce+Ry0ob7QwNbvn6JbcHNwbT4ahP1Y2VcursbBIiLExZ6C7A7A7dhbbIjCWWzqrT24GfuKHZdYYzbe40nMPbgCh7oIroOG4RzmxnTxkjyyjyGsvEnIPuMOXuTRXx4T4JBU/z6W4kFqnjJcxSo0pMZUoCoWwB8JvjEclvoAaEwydaMZj7ADLxPf2tEUK9WNDG0TluFpwmItIfbBT1QG/loI2HXBA6NjunhoaOclwBWqiH4n+JvIBQ+0YUIsC57EBTxLyf/k0f2V6l8OoFvwNhbAKz30TF3sTDIZE3uYWmdifCyAW3Grm5X69JBFcgW2RCYAZ2AqDncCqCTVrwy5exom4V0sgK9CuxFHUie2NDVne6J/CfMD/zrmHvye4Dckyq0faE3pfgnt3QQ44RSPi3WKK1L9LRiOb6kCoh0LsCi06fj4IRbABixMyXL4msgyHZllXYE5HsesB+9hFGalPxe51nqcin0n2Yjz3Yh/O3Git0r+NbjRBf3acDXt1UvTUpwp0uJ7++rinusEZC2O9vXLQg6388gP9NRyWT59LMb11IGo/tcej7bhIcpxWoaUFcDGcCXNnEr1Uz/1Lf0FGlVy3lF0K0MAAAAASUVORK5CYII=","s5_01":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAC9klEQVR42u3YW4hXZRQF8F9ijFmUoimM4QUrzfFCOUEUBlaKBEVpLwZGERQ+FKLQQz0kFEF3UhJMKHqsh5AoEgtrSkptxrzUlKZj00TMFGkDkSBpvaw/HGRyJv/ONzG4X8532Yezzv72Xnudw3kb5nbBQB0vmzjrnD64t6d9QH4j6nzO9XgTzw9WBEfWce9svIxmdGMBbjjXAOuJYBNO4n6swmTc8y++N6IVH2J6KYDd6MBBbMZ7WNqH3yysxjg04rFSAFsSwbsy3445ffg9jDFYgg24shRA+BUzMm7HKFxb2W/EfHyGAxiP70oCPIxLM27FL5hX2V8WKns385nYXxLgNziOOzPfc1olL8SP+Ao3JaLbSwL8Al24tTKfW9mfhLZK1f+Fr0vxYM06cHvGu1MQMxKxY9iWven4qSQP1ux7jMbUFMqxRHFp8m03puV4W4cC4BH0JN8E1B24Gruydl0i2zIUAL9NNd+c+cdYgUtSHHBNOHPfUACET7Eo1bwr3aMRh7J/xdnkX71F8jieQmciOAmb8CeOhn6eCM0IURcDOCEt7kCO8d6sP4OGEPJsvIT38UdpuXULevEIdobj5oXnXqn4vR2fzujGInLrBTwdkIuy9mKu66NqaoplDX4P+OMlAC6IOjkaoXBb1j/B5yHlaXgWD6XLbMQpXFwC4Im0rruxGBdheYC8kyNuwpaM4a28wOQSAHemZT0YTvsyilrU8pR8Akix1Ih8f4qmSA6OwQMZb45IXYux0YO1nKyqlj25XlUCYHf67kr8kN77ZI6xN/32o9N033j8nb496DTTmQe+GjHaEg3YkI7SF2fO/69Kuh6APeG3NlyIrf1EZlle6LlSAHeE1z5I9fZniysdp0iRrI8YuG+A/boBr5X+cN8U/be8H7+FydF9pQG+kaQ/UxSn4ucKxRT/9bEXl58his0BOWqofh51pdWtTU/uCg+OxsQo7N8qerA4wC2R+4+GSqZU9trwOtbVK9X/9z8wz9uwt38AzXGrpFRDHjQAAAAASUVORK5CYII=","s5_02":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADLklEQVR42u3Y24tVdRQH8M+Ululoloxj5iQSkVkjYRKlDXSZrs+VeEEs+gN6MAjqwV6yl3oJfMyIhCASKuoharrAUA8NFYaNJZRN6diM2ihTeZnq5VscDjOd229AYhZsztn77LP2d6/Ld12Ykf+5tFWeXNq56rwANXZ0/7/fLyiodxUG8CMeKKW0FMAb8QLWoAu7cO/54OLncANOYg7mYwLnMIZ5+AUvYl8zLp7V5Ivdg8ewAIP4LO79Lr93YTVuw0o8i73Y3eiDmgG4HjtxEPdNcc9QjndyvhPbcRavNvKwCytP5rR31POft/FxLFivfIA/8Az6cPS/bj49PtJ0kjyJY0mIRuWlWPSJ6criK7ExcTTUZOzuTqavmQ6ANyXrP2qBNT7Ht+iZDoDrQhU/tUhtfUm0ogCXxIIDBbj3KyxHd0mAHQF5qADAn9GOxSUBLsDFOFUA4Dhmp+oUAzgrx+kCAIfxVzUHl0iSiVSCEnKmug9oFeDsWPD3QgAnEjLFAHYG5GghgL8l6YoBvC7ghgoB/CbdzpISAG9O1/Jawe57T/TeWgLgZlyOlwsC7EtF2thqP7gVvXg89PCPdKd56MBCXBZ3tSc7zyahTuE4joTkB9Nhw7Z0NztyNAxwBTbhQGJvM67G2swgXXVm63gV0O9T7vrxCe7Ah+kxG5pJ3s3gszcuvrMGmAfxRtW15ViWF+vGLWkU2mLN/rj5B1zfyNj5NO7P7z1xxe01aGZskmuHAuKVNKo90dmWyW8d5mZk3VOvBZfFBfOwAW9WdcWPTKJnIK5vdp5+PZ93oa+WBdcm5rZVgYNHo6xSPs29zcp+bMF7uLueJBkJBQxOofBhXItFqQhfFqCdL9KGHalnqhuKuXvxNU5MovBY7hsuxIvPZ/B/qnqqm2rsPBAL9aYkTeQNS8o1oa6H8Gvm5eFqgLVWHxtSjkYzy55MqzScMKi3NneG2JfikiTgYlyRbcSuqVYf9e5mVoevrsreZSQgR0PAYyHkcxWxPTed+MLwaGeqzUUJm7fwfq3dTCvLo/Uh4KUJh/l5OPyZ6nECh1M99lWUuWlfHgkB95uRGWlN/gYnrcg+1lYMVQAAAABJRU5ErkJggg==","s5_03":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACeklEQVR42u2Yu2sUURTGfzOz8bXZbGV24wODjygWabSxsLEQHxArG7USAuJfIKQS0ghiE9BerOwECy1shNhYCBZRIdoEI1Es4iOJujtr840cht3ZGb3LXmQPXHb23suZ7575znfODAzsP7fA/qnWDnsBanVl4c916Nj3OeCyS4euAZ4ApoCdvgJcA74ADV8BBkCk4SXAFhADTV8BfgPWgRVXDksF9k4BF4GaImUPGQNlYBLYDBwFVs0a+g2Br8B94J5rgGeB88CykiEwvPsBjAgcQB0YAramDgOwXxRwDjAAHgI39AgTgBHwHRgHphXhW8ACMJzK6BJwvQi1igCMgE/AfIf1JeCUgD/O8POhiE6GjpMq0p56jj3OAbZ6kPVOAYY59jc1on/081ccXFNmZtk2oAK87+JnvRcRrCtDJzus7wFeAc+BQ5obTe3ZAYwB27vwNDOCV4EzwIY5QBM4LR5uUcVI1hqSkxfAjOZmgGOKVqlNx1MBbpu5ROifADe7AawDEwKY6F+sxwewV8JseTcMfFaEliUjB6WPUSrRqro+YOZaEvo3eTvqfabgB3Iwp5vNSsusbLTEzyO60bzAYUodqjSzosq0DtoywVpMd9SdkuRtm7l3AvMsgzKXxMU7GXsWBey16ySpaGTZkHzuztgzIr45l5m4QD/4q4ufuBcy0xefvWj5+3baRpveztqoKWPlHL6cc7ACXABOqisOzCE3RP5xzR0HPgponArIhATZOcBH0sddAmsBllVhEiubUhabBAqAl8CDfn36uKYoXvH100dV0av5msWh7y/uP1XGvH1xH1OZ29SPF/c89lRN65KvAO8ysIEVs99VoHzz0zditgAAAABJRU5ErkJggg==","s5_04":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADlUlEQVR42u3Ye4hVVRgF8F8WaTIpWaY97OVYVlIGvRgzMYkpixmtyYKCHkIZahbk9LIUEiuMHlJRVvSAItL6IyqaxD80ml4aUSDZTGVYkRmMWkMYZf2zhi7THZ1x7smI+WBzuPvsc+7a3/7W2msf+uJ/HnuV6xw87IQ9AmbrpnX/6Ou3m+86DCvwYtGgdxfg3RiGejT81wCegjGYj8W4CdWdxtSjCY8XDXAp2rCwpG8f/IlvsABVuKLk/rW4EtuS3eFFARyL8ViHccnISfgIG1CXcQtxKU5PbV6IVXgQ3+GHogB2ZGo2rsZAPIY5aA54WIbvcRGux494BUOxb5FLvCaZmpfreLyH6zAZZ2Fqxt6FU3Fzfn+bCRZOknk4FM/l99ws5zHJzoL0v5sJ9cfITqtQKMCPMSMsfTU19hlGYVGuHQS6FV+UkGJ7NoLhRcvMJyHJH3g7ZIA7cAYuxjs4MrLya8Zvzbiqf0sHL8HLeDNZlWwej7V4H0PQGm3sn0kd0BuAe5frHFA1tKvxq7ARz4QgB+N3PImVyWZD6vNA7B9ZaukOmO3tm8tKSU/34On4MKBGh8HH4pCS91WnbcBBvclgTwDW4JHU5DUl/aOTyUEBU4PzMAJHRQUKB3gZGkOGOZ3ufZ7WEc8GWD0eSo0WSpLakKKpBNzhuCfEmFrmmQ14GLfk+bFFGtanMDgslj89LSTol+V9IDVZLpanPscVZVi3oINeDbg3e+9ETMALmIUbunh+ZiaxpCiZmYzfItKT8EsnkqzO/ca4l85paMen2Ra3RTO7LTP9ukmkIfF50/In5YzFl11NOPq5JAI+qdIkacNVeCIO5rgIdW3uH43bMGAXgrwI62M4RlQS4IowuLQszsRb8YtfRVKWxVzsLKZEK+dXEuDqXNdG32qibUfg/OwuA3tAgsZ4x9srRZLquOox+CliLbXYip97SMyv43CmhVQtvSVJK87Jwejs2KiVJTW4O3F/TMSdOb5W7MvCyCzxhJBlUJZ3P+zAfXi0myCH4em4oSldCXVP7VZbNO21LM/6krY5J72JkZ0tuwDYntWpC3Gayy1xpb/NXIAbIznNYfaaXTyzPP6xrlwGK3LyKok30hanRk/MCW9j2vNltsGTo7O99oM9ibm5zsblMRo7cG6OppsCaiZeyqlwj39+G5Ul/yDSMj1qMGtnbqaoDJaLlvjCptTqDLxeSctfqajVF33xd/wFEDzZ3tfPX/EAAAAASUVORK5CYII=","s5_05":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAD8klEQVR42u2Ye4hPaRzGP+4WmcSYwRAZrduaZaIMMTNuxbBLhrDFItHKPURZkvs90S6l7CZKadu2KfdL2JZZl3Zzl0t2mN+4Mxi5/fMcvXt6f+f3/o4xSfPU6X3Pe855z3Pe93t5vgfK8ZmjgnmSkNT6kyD1qPDc+37lD5yrN9AHSAdSgXpARaAYuAH8AxwBNpf1Ci4Fvgfqx/GuP4DVwMGPuYKjgDlAC28uYBeQDxQAj4G3wBdAXaAN0FMrnKNjAzDR9YXxEFwCzFb/BrAOyAMuOjw7EBgtgj8A7YHxMoFAVDJPqtdKjHbfz8Bk9X8BhgD7gXuOH3cB2A4UAt1krznAUa38/1BSXPS+X9Fh8rXAOPVnASOBSEib/wnIAq4AjUW6VdADsQhONVZuCrC8FKLIKWAAcB1oDqwPSzADWKj+Oh2lhfPAWOA10EP2HbcNLgM6AH8Dg3zPNdR2T9L5v1Hm/wqYDwwFngFXjWvXtECZes9ezx5NG4xGMAtYqf4MH4Fk4DdgGNASGKxocNCyAzsUyNOA4drWs8Y9h/TxKcAbxUonJ8lVe1yGbKKTDhNDLXP0lbea7xphue9Xtd/EY4Pd1eZZrl0BnvrG/rTcl28ZO2YZOwSUaGf6udhgS2CBhlaIkIki4CaQBLxQJlkK3LfEviKFkwfAVmCuhWCBHKUpcAk4bG6xLZM0URuRIduwTUcsbNTh4tWZwJcuW5yk9o5jGisNFKqt60KwltrnZSgBvXfVcCH4Sm0Vy8qeiGJHrugos/k2imh56ULQM/baQCPfNlSTMkkOSTBDzvDEN56gttiFYIHhLA0tISFdkT8McoGHFttuqvaWC8GrWsWqEpwmdqudEILcd0AXyTSTSIr0IcAZF4IR4KT6XX3X8oDL0nKz4yDXDlhl6EkT6YZCP+6aSX43lLA/Ni02FPZMB3JZSpf1gX3G3B48hzlqEx3RxMJ/0mwpSkN7jNvOSMelAb0kBh4r2deUcyVKyUxXoE7UnGOA276Uutb44Hy/WAiq6qZpW95qFQ77Pm6nlIwL7kiJ7/GN7weyNXemraoLEqyrJX8qAJssoSVX1dnrGOR2Ap0t5NaIHEFKPVZd/LUco4EUS0aAnfVWuKgC3JVyOaCt9eNHCVmvzlkerS52KdyzRbKajHi4S7kYQ0BMMFZuVlDh7lLVHZD4vAu0Bf4Kme5y9KxHbpGNXNi6+JpqhlSFnWyp4zqao8SSvjwT6Q/Mk8ZspHQ2OcjuXL04GuZpFUynua4MFJHTJChVplkcZpVW0unfTNifR8kqG3OVJYIQkQdvcflxVFoE/egJNNOWV1bNUgCc9pWaZf5/0MM+ylGOcHgHzgP5xMmj1HEAAAAASUVORK5CYII=","s5_06":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADuElEQVR42u3Ya2iXZRgG8F/TbDlzZXlAJU9lNXVGtqAoOoeVVFhRfRCCYh2FisASk4iiQRDVhyCIPhQVUUZlB6FoWGFIoYUzs4NDt5rOamhbztTqyyX8kbnN//bfJLzhZez5v+/zXs99X8913e/Dkfifx1FdDVaOrRpwIDu2fdfl+NA+zHkDarAK75YKeDEAx+Ee3ImT8AW2YG0pAJYV8cz9uBeb8DT+wdRSZfBQAZ6FeViB2/Aejsa0w6XEY1CJL9GASVnkcYdLBnejI1mDzWjBrGR30AH+GkATC8Y+xgwsKgXAIV0Nlo8YfbD7f8cEzAk9vsFXGbsKp+KDYoDs7tjeLwBhK64P/97IWAPG4iaMwieDCfAPzMZ07MAGtONbTMZ8HI/6wQIIndkY07EsY3/GVc7DXOzF6r4CLCuSuyuxDmegumB8G+7DRjyISwbDSfbbXWV08eQDftuAp0KFhw9YQMmEenxKOiuAynFZBLqyi/s/xAl4Lr59RykBLsFDqCjsjgLyB7Qd5LlXcS6uxqO5+hXglIC7PFq3Og3CFvwWV2lHYzdz1EWOHsGVcZ69+AVvxzKLBjgv4rscj6G5C19u7WH+ZjyJfbg4TcVw/Btxb0ZTsQBnpIS1+X9yCH8FzsQwrE+z+k4386zCdeHv1Aj6XJwf/27qCwf3ZMKaZGImdhVw7xzciJfxREp3sFiXaz+Ha3rTpnUnM2viCLeHe7W4GRem3a8L0ArcFY71NjbE18f0pVloj9AuCLHX4KcsaiZOSTZbMALH4rO0Yz3FiaFKG75GRzFOsjHXMXggABtTpjexMLtycXg4B7f2MoO78HfeX1YsB6swMll5K6udncyuTbsPp0e8p+DatFsNPQAsz7v35pumKIA783tVrK01XvtXNHBB3GRiMrIuu3RaLwAOCS129iRVQ3vQsI9C/sWRg58jLyMCpCzlXZYS1+LSCHB3L67B6Cy4T1b3SqTjxTSibXmmLcBez44cjwuyUS6KF68omGcsromWVuDslHZTf3hxQ5xgeLK4PjrWGcl5Pq3+hNxfn0+BwliKu0OPznDv/TS5fQbYmtZ+frJzWl4yLvwbko3RkuagKjK0NZl7Jpb5KT7PJmvPiURzf7VbS7A9f6sLxLY+5V9ZcN8i3JIsL4y4L0+JS/rh/mx4UxduLk12q/F4AIwM94amW5mIF3KOMyDHb5PwUjqTPbn2BdiB0RR+1g3k8dvmZKsxH0fwfRxnWHRwFH7Ea+HdgB+/1R/qJ+WROBLdxH/71vaMfmXR+AAAAABJRU5ErkJggg==","s5_07":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACL0lEQVR42u3XT4hNYRjH8c9clw2F/JlZTBbYsJIFYmEnG3azUlZqFOXfRBHNwgKxUP4USrOYYlKUYcZqlPwZC0VSYqeUSZORhYmZsXlGp+veuXPO/bNxfnU67znved/n2/M853nfl1y5cuVqqFqSDwtb15b2L8dIs6HGvrz72y6U6T+NKUzic7QbeU1gPNq9pTDFMoDT73rQHaBzYqJ6aSrmhJ84isNmgEnqG67FBIdwsMERPYEVuFCacpVCvADvsQercLOBcGexDR0YDttVAX9jUbR3YB5uNwDuEtZgazwvKZdGhQqDxxPtXRH2/jrC9aAVOyvYrApYqs4I+1Ad4O5ErnXM5uNCiomP4Ame1QA3iK/YPdsBhZQGTuEeXqE95dghvMXeNIMKGbxwDtfxIJK8mtrC64/RldZYMWOoruI7ruAA3lT4rh03ogpczGKoUEM+9UZpeIENZfpX4znWZYWrFfAR7scf3oftib71GMAZnI8i3JrFSNYQD+BDLFPwK8K4D6OJdfxyYnW6i83NABzER+xPvLsVK1Bf1LjOWM+n1R3RGsbGRgIOlIFLFuBClRI1mRayWKPn0iq1J4tNhEt6Uvz9m7ICzk20H9YRrhTyKbaUsVl1Rz2aKCX1hktCtiTCPZbYZc8I+AMro1R8itLRKJ2M/WY/XoftqoV6fkCNxK660TqGlziOpbPx4OK4d2VZ3GvUsjTn4rZI3KkmnM0n4oj7z7k4V65cuf53/QHNTIuWfem2TAAAAABJRU5ErkJggg==","s5_08":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADT0lEQVR42u3Ya4xdYxQG4GemDWXcZUwRUdqGNi0tIo0UQVwifhAVCapNaDKECkFCCEEaTVrCIO7qD6GRRuIfQZjGbYhLjFBNpxOhU7fWmGqHwZ93ZHLMxN7nzDlNpCvZydl7f2t/73m/tda7vo9d9j+3pqID922bOa4Tb+3rLjSuuYY52rEGX2E7/qq4/sR3eBsrcUKjGLwH12MQX6APP2Egz4YwAXtiP7TicEzHWlyGnqIMTiz5hxbgFjyD+9Bd0O8QnINlWJHv1GWJz4pPC2ZgVgGfyTg6TDbh1DITlmWwGZ2YieXYhp/xI/pzbcdu2D9LvE8Y7EdPQLYlNMYdYBNeCbipWIqTMS+gKm0juvAQVmMOOoqCqwbgr2EE1uO6kv6HJrvVKwY34uBMVI214rd6AnwVp+AkTAuD/1XBr05yHYWL8XE9k+QzvIW7UqgH8Dk24D30ZgkPTJbPTzHvxE3J+sWNkLpO/IHbsQQLx3D7Heclka7K2DWNkLol2BvX4l48N8qYQZwWBVmEO4bBlbEJRQdO2qt15O0PiaXLMSXqMBeHVajO5CztU1Gef2zHwPd1bxbeT5Ich0uTDNvy7gb8ghvxQiSuKquWwWHrTT1clM7lzcjgI7gbbyRO/2VFGZyodnstJac9ytKPi9LhrKr14+MB8KAkw+aUms0pxgtwDNbtbIDLUrhPz/2GXBekd/wW71T78eYawT2MC3HNKExdkmV+DLN3BsDlKTO34eUxxiyOGKzCEY0EeHOK9MqwOJatwxWRvqcbBfBc3BpW7ixYL9ujw6VBVlMHX8IHqX2VNistfaXQfo0tidVPsL5eSnJ+NPbBUd7NxrN4EVeO8v4JPB8267bE8/BRWq5ha8Pj+DSyNwymG2dU+L+bulk3gK3YOuL+AWxKd1NpM6IyXTgxz7aUCatqADZFys6O7i4t4HN8mGtPeCjDYlmAu2fjNC2tf5k/NheT8rvwvGWlriuS1pG9yPxk7tTEYksADGav/E1i8cPI38K0YZvqBfD+Eey9jicL+s3BmVnajkbsSVbg2JxsfZkTg75sooawBw7IicL0sDyER5M4hfcktZ4PTskyHxl2WhJfO3Ik0putwdpqzwdrbbd6cu2yXVat/Q21AM51xdiZ0gAAAABJRU5ErkJggg==","s5_09":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADmklEQVR42u3YW4hVVRwG8F9OF0vTB8ckG0oyKUYIjcC0XrQwM02tqfShoJIuSFIU9ZClRFBRERVGRhQZRVe7mEFFZA7ZRenilN2G0jLMkaKbkOlUL9+BzYn0nDN7RjD/L3uv/95nre/8L9/61maf7eW2X7Vj8LDWPQbmly3r/+XrV9Lcp+Mp3FQ26P1LmONkLMGhmIwRuLgsgPVEcDa+w0oU62AWNmBqgLZieNVvWwO81wC24vJEaViAVGwI1uE9vIqtOKLw/Ha046P8mV4BeAx24CzMSTSm5dmfOCj3B2I7dmY8FVfiyfhO7a0a3IxNOCCReBpT8DK6A6zCCk34NeO5eWcefiw7xRcUUrImi56R8Vs4Ifd/F35TAdqNsWmgR+M7Hj+UBXAxlmJZgTo6MTr36zAwi/YvpLQpKR+ECSmLFXl2ODaWleJTMANjMD9p/RjnoyVduwHjAmZzYb4/cCROwzvxT8Lv+LqsCH6LZtyM93EFDkkEJuWdN/NHhiZSlQh249ik+IkCwE58VhbAFelYWBjamJPUTom/HSMTUYXaay7U5/O5jk8GSmuSBxKZa9Igr+GkAK0Q7tpEbiQGxLcDoxK9D+IbEeL+tOwufig8NgbX4qtsYf1SewqLNue6E8fh6OzNAnZbI/W3O4CPZMG5hfGALDghvterqOawAtAKwInoyDZZtzVVO/oPHFoc/oY2dOHFRHN00v8gvsCq0NFPAdoPDxdSvChkvbYw70RcnfJYU3Fu37a1IT34eKhkenjvhRD1RTUE4MSAn43VhfqeFeJvSvPcgdWN6sElATg/XTwN19eYocG5VsDdGX59LPPcg5m4rCd78Sp8kgjei/V1lNAbKZOFWWt6xMOzed6G5Ximp2Khq9Cp9di4NM5VEQuLAm447o6Mm5cg9AjgoAbATU5Kv8d14dJi2QzNZvBNGXpwR6RWrdYWSbYynV8E91IExozdgasHYFfUdK02NtGbX+W/LQp8AbaUqai/xF9RKLXYDbilyjczKb0/x4NSJX8Hfs7xshFrCdctDa+WfibZmF1jfAPgRkb5tCfFvXbsfBcHF/RgLXZmGqW90bNyPQBfwdu4tcb3F+A+PIcL++LgLjvJ1mxRu7JLA+qukLS+AtiJG8Nh43bx3qhEe3Fffvqo2IfhxXP/4/kYHFV1HO3zj0ebcF7k/OcFLTgknd4SvbjHAJ4dPXgJzqkCvjx11/G/+IC5z/Z6+wfHeNMW/A9PVgAAAABJRU5ErkJggg==","s5_10":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAC7ElEQVR42u3YS4iVZRwG8J8604w13UQbQlylYDamtSs0im6CEK0CSzOLXFiLxEIh2kS1ECKjKOgCGkRtIjSiCwbdBRERTC0sMsxqlC5WY84047h5Jj6GM853nHPOpJwHDuf/vbyX5/vfv5cmznJMKD5c2Dnnf0HqaPfe/+SWOp5zAxZhFs7BEXyJLeguu0k9CM7GWtwZYkXcg6VYh23jQXA2XsW1GMDL2IEezMEKXIf1uBf7G0nwMjwbcpuxGt8Pm/NmXmAB7sCTo206sYYEV+IWfIg1FcjBbmyMfE2ZTWtFcBGWoxeP4btTzN0e809tpA/eh05sCIEhdGEa2nAiaW0+JsUlVuFb/IVfKmm9FgQXRoN/Y1Nh/CXcj3/Rl7FBtEaemmCZgHNxFA/g9VoTXIYOvIddGVucsefwfkzfin60J4AOhcwAzsPDmFlrDXZhSeR3CuMz8BOex4EK627CXnxQGJsXsqWDpLMEwaXR1PZocAjHo7W2Eda1Z91wHC9DcHrM8nnK1Ei4MT4jpjpQwTrVZImJCZ5RTXwoPjETDxVIFHFJ0kkH3koCLqIX1+N2/Bzfa8l/WxJ1H25L4PTlhZ8p64Mv4KqkgYuTXH+Io3fhEVyNfXgKhyvs0ZfI/CNya8HH3g2x3mjun2SBgbIE38BFeaMlqRDfRLNzs+lXeBA7K6xvTQ1+G5+WNPHT+L2aIHkxdfU1TI48L8n0UdyMT07hT/3RXlkci1arSjM7U8KeiL8NHXqw5KGDVRAcHEup23+aeXJSlVFc126mEk6MVYP1JjhmNAk2CZ4mBtLntVXJpaVRBH9LVF5axZrzh18k1JPgjhx2a8n589Pe/doogt2p1VfirlHmTs9XYA8+bmSQbMxVxxrcPcKcWWn1r8jn6teNuPooYi3+TEv2OLbix5TABemM9qR9+2jUWtneMa0eJD/LxdExXBCTTom/bcUrw03b23Nk3K7fLk833o8vxvv6rRL25ddEE2cMTgKT3KSrQycyJQAAAABJRU5ErkJggg==","s5_11":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACgUlEQVR42u3XWYiOYRQH8B+m7E3Zt2SJULIlESkKWZIsSSgUN7YiFC6sN/bIhV3KdiVClqhxI6axJEuGCGVskYbc4OaM3iZj5vvmu/jS+7/53vO853nO/z3P2T5SpEiRIkVeo05SKGzdKy9IfSl7+Oe5bp44ahie41HlF/lA8BSK0BkFaJ0vBJfgF6aFvAbdUJZLgm0wGV0zvM572BnyeXTHpr8pF9SC3CCcwCfURys0xlc8xkPcwYHEnoOYG88fMA9n/2UkW4L9sQ8XsBct0CiINo04ahneHRKkp8dHwLrY9646Q9kQ7BuHF2NhNbrrsTYhX8Tq8GyNUC8pNGjSsjr9dtiML5iVWN+DhpXKxFasSsjnMB5vqzPyo/x91h6ciPaYHfJgHI2r64bhEVvzQ08E/yeMxWhcysRgpgQH4glKMSrisDiubTEWJXSvYSOuh9wxYq8Uz2pqMJMy0zO8dCPkpSiJejYBcxK6+zAyQa5C/y12ZeKRTAiOCwOHMBO98RSXsSVicDvu43QVZ6yM3+PokWuCY8KDy7ANHbACvfAqMvsBOkUy/Q1PwpMVSTQ+lwRvo08c3Cqx/h1XY211ePDuP84pxQyURxnKWZI8jw7RDB+jMBfgTZSdw4n4rAluReepNcFB4bWh2B3Zmgt0xM/aEjwWCVGBJtFJyuPrG+FzeLQsC4Kva0OwBP0So1BRJMedKuLqUpSVYryson/XjfdT0SWyOauR/0x0jRIsiEMrMB37cSUmlhX4hsKEzqvYU4K2mJJIrAdojhcxSGQ88s/EzSA/oBI5OBlxOAnLY6IpjEQZEft2RKnZEG1xf6zXiTr6Dkf+iz9NKVKkSJEiz/EbfY2Op4FlqbkAAAAASUVORK5CYII=","s5_12":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAACHklEQVR42u3WTW9MURgH8N+MVl9UJDSaUFEhiBV2gtgQe2HhE3jbWPgAJPgAEunGQiJiQ+xtJCwsLFhhJRUlSpS2mqJpa/NMcnIzfbv3jmma+Scn98zzzDnnf87zSgurHJX5FBv69v1XImMjb+rK20rY+yh2YCIj7wzZS4zk3bwowT24iSPz6EdxGfeaRbAL+2M+jc8xX4debIxvblQLEvwTA85jIMZJfA35ZDMJQntizhq+YKaMM6oNygiVsjatlkiqIaiWsL7ayDOKEpxMgmQukc8lPjhV5IDF0sxmXMDu+G97YtppbMGmkHUk69Zgbcyv4USkpNolZmL9KO7jRV6Ce3F1CRcdT16y9oLDccFtOLvA2tEiBH9hNlzhEd7FK84lRDbgA14n64YxiAN1SiD04GJY4mfRSlLz09t4ugz3ubOI/hAOlhkkDU8pRQmOl3z27zrRv2wTtyfzh/gYESqJxhm8x62MH17H4XiEmt9Wwqe7wz8l0Z6L4F98wlZsj1EPx/A8IbgLVzKpZ6FAzE3wFW5EHvyR0c2iH+fid6qfikjeiScRXB2JOWexHmN4VjSKBxfQDeBM9H3ZIOqO7wPcbVap61rCJTtXSru1IruZFsEWwRbB1USwLVPDKyuFYG2P74lsKOlWSrt1XkxEh3wqKXn90erX6m7TCPagL+aXYmTR20yC3/AYx6NTaUv6xEqY+m0zCQ7htBZayI9/6OljxNJjcFEAAAAASUVORK5CYII=","s6_01":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAC4klEQVR42u3WbcjdYxwH8M9um4coD8l5cVsm87TZsITFWB6SpjBmsbzxhkTEQh6yPJTUsNhE4sXyUBOWNmbyArknrdlDh3Lr9lg7Ek6JPG3efI+u/t3OOTuTF+v/rX/n97vO739dv+t7/X7f60+NGjVq1KixR2NC6RzYmLa78x2X3093Z5J2q/mPPfQfbfRobMYnebbi1OK/WRgeZOKJuxh/MRZiDg7GX/gWx1fiTsCH+AOTivFRPIFl/S7YL4NXYidei304PseOSnIbk1gHLSzHyvhT8Rj+xAODMngjDsFbGMnYDxjDkfFfxfzYw5iLDUkajsCxmQOOwtXFGnvh7Arj5+Iw3NWrSXZWGLg/LMBDuD32z7gNT/Yg4aawBp9ljmfjn4elmFnEz2q3mpu6HXGzsBupmW8wG3fgArRxAFZkQytwRvHecBgbK5K7FccUyb2J9ZXkOhvvyuAUnIRzcC32LkKewnWxl+DecTb4Ew4q/NW4IZuU96usr8S6KMG2Umb60cH7cE/h/4IrsCb+wrA1F/tn7Fe8GPY7xzUFL+G0Yq7ncirf/ZsOjpfgqhzfC0X3zcDrKf4O1mBxn6L8IO4s/N+ysdWFfF2OaZjfbjW/7Jbg15GRTsMsxiPxl+P6yuIf4JV0/FfRvkbKZF7YLvE2zo+9AI8nvoMZ7VZzW68jnpNauSr+GC7BltTmWuwzwMVwTY61gecjLR39XIqPMNrPVfceFqXrNkb/NuMZvIN905Xf95HU77k5JiS5Jdie5NpRhVNSs6ODfixUG2UZbo49O8/UXH8Ts/AXYWRd4m6JBk4qaviiXh8L490kl0Y+TkztPY33xxHfeTgztTfSg8WXcVllbD0m48Ic7w7cnZrsyuCPFR2rYjsexcO7WH8LksDMHnHT261msxuDQ8U1tDUN04jCb8HHA36SrcozGafj0Mw5gv3wRm6goV4MnlyI6/+Ns/BuWYM1atSoUaPGHo6/AReBttPp0kXEAAAAAElFTkSuQmCC","s6_02":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADxElEQVR42u3WWYjWZRQG8F+O2mIqZCkRZBZGWhQlaViNkS2K2WIZBVNWF0WJLWJFaFqImGEU4oLSJpiCDUUlQmWLRJYGWlajSaReZEyNwpCRlTndPF+8fH6OgjcF37n5v9t5z/Oe5yx/6lKXutSlLnU5GjmmnPTuN/g/Aaq9teXfcdeqvY+y1oCOfNsxBV9XnZ2Oa2s9NLrd8B6m1cAwG2NwILod+AP7cC++OxTAKw7xqC9xHrZkvhy3H4EzLs6dlxVrqzE64+15SANOzdoZnQGEqdiI8QF0KW5ES4xNwXU5Oyvg+xeeaMBebMKi6G/BBCzEEOzGZPSMzkK8grvwZwmmFsDRMVyRr7AWI/Bxsf40Ts+D2vAzusTgIOzAODwf3fXRa4kDlhZ3DQvdB4VLlxoAK3SszPiCKork9YNxNxZgRag5B79gJP7CJ3gczYVuNzTl/qHF2t9F/HYKcGO+t+ZVTaGtInfm4vGYmzOTcEISqjGgmxL0n4e+JdEfGMofwsysfYr9GTd0Vmb2ZbgID2f8TRJkN8biscQk/IjTMl4Xr7xQlc0VGxPCxuQaDpmPl7EHfcoyU+3BM5Pu9yS2BJx4bH7AvZS1CrjfMbwAt7dwwOaMl4b+7YW9D7A44NrQp5rOaoC7EuC98GBqUkU+xEWJlbOq9o5HK5ZlfmK+6/FZxt+n/g3I/HWsCcB1OKVWnaoVg7uwE/1SjO8o9pqxLeVmcuHlihe7F/NNuee+zDcUeytyz+zMdxxpq+uL93F+qBgQI9NCa/caHWMhJlatt4TmoUmYBwpbi3Fsat47Sare8fYl1a2u2oM/BNxmvJi1/niuyK42PFs8cGIMNcczb8bg0CKGxxU2GgNOsvzyeH9YvNopxT3wE95Isd6Am9A3ALfgtWQyPImtye6eKRWNSZ6R6cUjUqxvSyUYFN3BienpuDDJORCjDheDq/FEOsMwXFl0lLdTvyoyMzVubegZE73G6F1T9NcluL/I4utxNW7BVViV9QOHA9gjMdI1cTEpWfZuugLcgFcznhOq1uTc1oCZGmPnZq9X6uTcPPYZvJU7hsTmQXlRqxf/llg4O3G0Er+G1sXx1PK0v52YUfx2lbI9NXNWPDQjf0AL8GhCqULntoTIQa2uOos78EWC/aRU9lGhal5B79rQ+FTmfdN7y8u34ZHEVVNit9LWhofShuh+mzNdMLa9tWXVoQDuiJGKsQM4ObTMqfLQ/HSXPTW814HjwtCkgsqKzEt9baticj9ubm9t2fy/+eWvS13qUpe61OXo5B89Vv4geDQ1vQAAAABJRU5ErkJggg==","s6_03":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAEpklEQVR42u2Ye2jVZRjHP2erVQ5UbGluWCtWK1leVuZcXnCrZXekpKKCCiK6GVER+EcU4l9CRQUSCQ2CFCsrbJZpWluuuZWuvK5cq6bmQisnNXPO9c9n8XJ4z87ZFCzYAz9+7++8t+/7XL7P8x4YkiE5tZIIP0aMGf+fAHWoY8e/7dMi/S8DhcDxFPN7ndcKLAFa0ux3G3AHkB1TipIFHAXeBD4IO2IAHxvAYX9OA/Bc4FFgVobr7U0GmBUZ1A1Ue9JUz3nAt8CMNBuWAecDz6VZr0gNZicvENPgMeC34LtIs/a4yD6gHagDpgNXAo39ADwGrAx+KxRUNvCX67UCXTG3imkwGzjD9mJgO7Ab2KEJ7rNvAzAamNSPBkuADmArkA+8D7QBu4DvgFXAhH6UFQUYOvJFQI7ts3w/4ftd4E9gaoo1KoELgc/9rgBusZ3jHqXAiP58JCsN9XRH+i8DrrXdDEwELoiMmwqMAj71++bImB6fAQEMQeam6L/J92qgGLg8MmYS0Amsd8y8NO6UyBRgN3A4MOcLOnEoD2n+GgPnqqT+UmCKfoo8GMpR594djOmKaTPmmMOMzhJgG/Ckz0xpZSYwXm5bCmwGpkWitxD4ONBmG/AJ0KBftgXjbwXOBoZnAnAFcDXwGbAHqPe0NUAtsEjtHXH8OuAp4HpNjgfsDOjnWSM5pJr5wDXApYLbDXyYaS4u16+myXMjNfs+NfCR2t0PjFMza920SM01AXe6XrEar7Q9Cjhd12kANmmJ1uRcnEmxUGxEzgImm76GO/cbYCPwgDxZrr8tE2ATcAOQJyX9AfyoVWoD/0tZLAymmpmmH07RFy82Grs181zgYcfuAX7wIHWa/KeBVDMno9yqMHjygS1AAXCOvrkd2Hmyy62BynrpqswDd0ngdaa5E5LBApytict8xgK/GCQlRvoSTdrg+4tMzDtYgCVG8wRpoVTH369/jQUOAe9oXoADavNBiX2bT4uusPpEABZIrtPNtflSwzD56hUjsY9qGgNfa1CbbwOPG0gTgesMsCrgd+AZI3qT87/K9E6ywMVGW591uOnaIPGHci/wommx2t/WCGxcZHyRB6+SAXJNfduBl4DGdEGyyDS0AFie1FcuF5aZWZbLc+0eIAycKjPSOjdOyHs7PUh1APguq+7O5OI3BrALeCsAd78kfYVa6ZM3grRWYzHbJ1+q+UoBjjarzJesv9ZF1kj0z8udRzLxwRwDAOBV4JHImBq1NMeCsz6pv1aqqfD7tSDtjRR4JXCPhcJmTZ2VSbl1PCh7ClIE0TLfc3WH2J2kycvVZKuXjZExhUGlnnHB2ptUUCbLASudvrKq2WiOATwcaHHFAIvm9J36S7Is1d/KLZO2ppi7xXHTA7Pvjaz/90B5sDe4iywE3gvuD0eDInQOcFAei0m74Gd7N242qi8J9j4YuEdPpgATwJm2v/eJyQw1sqEfBTRZ4VQBr3vd3BUZNyZV0kgVxfOMqu4kP0x4Ec8T4OI0LtIoty20AM4NLueJwFp5ZqmMANabe28MFkmO8hw3X5UGYIt8+jRwu3OzIhZLAL+aRv9ff78NyZCcavkH/iY1pU0/PgwAAAAASUVORK5CYII=","s6_04":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAECklEQVR42u3YeYiWVRQG8F+2iUtWlGOTmlaiY0VCaUVR5BJtaFRC+wIZpUVlSRYFKUaZJBmt0kLZFFqJS9lq/1hGElEMmktBadtoiVkWZmX/PF+8fDjj+H1jSsyBj/fe89333ueec885z31pkzbZtbJHsdOlpv9uAernxmX/tvdqpTlrcCx6oT1WowFfVjtxtQAH4GLU4nccF4Af4lKsw+v5VSTtqgB3H6bgC4zHRPyCPzENI7EI12HGf23B+bHOsPQfRiN+w1YMxPmYgJdwJz7AJfh6Rxbas9hp3+nglrwzB8txI3qgHvPwJLphb9yTDUzACsyNZSdgMdY3t8DmTesqcnFXzMLHuD26O/AEXkl/fYDBMjyOG9J/Ho9gKo5pbQseiQey+ynRnRAw84qZCt9jVfprEzSHR/d5NnEzvsOa7VmwJQBHYBzeiBthUs7dkCy8EtfHQiOwAZ8kyp/BGByC15J6GjEaB2RckwCbS9RnJxL3ySILox9caMNHuKxgteLc9QmMkgzBe2n3y6YOwoKMbVGino7+ibZ38WzZ/93L+rXovI15atG7TNer0F6OmzAcQ3FV0tRYfNUcwAfjosYyfQ/cihcD/rDonw6YojTgr7j0pOh+zZm8K0ekJPMK57hPEVxTAFc0ESgzcBr6ZtenZFEBIkH0WTawFPcmIGrxZs7t0Zln2DbWWFUNWdiEDml/G1dfgecKY3rHAlsLurMCbnW8UD62WbLQkjx4bUpZfUG3NpYonrEf0RPnpKKU5PicvQMLusWx4PBq6VYxYicnnWyMhSYngD7F6XHrqNTf2bggdboGJ+ac1QX86rzfDmfiraYsuL08eFvqqpy5GXgVS1LWBidZj42rj8r4jrgy/9+dgBqEk9OeVjBOu2yoolL3dlm/Aw7FH2WB1hVbCrqOeRYzwf45t+VrLq2m1K0IC9mQ3+gc+knYnOhtiLseSx5bhEcxE+/EfRtDFCamls/KmZwdC1dUScqTc7Fu/pQKMCblTQD3ybg1hYR+OV5IxRkU3Sg81RLK31I2801YcklKlaOuoNs3tbVfWbUZkOeggm7gzro0jU/Rn5kUUQI6NCVyK/ZLnrwodbchG9mCMxL143fWpen+PN9PRAo37BtCcXV0D4UYXIiXQzgWZiM7/U5SUwAnqaVrKH5JTs1zeMCVmMwRO7pYJZR/UyKxZ9y3BNeEVXcJ35uaCrQqhLV9In9+SxaoJIqbklsCRiL3XHRKhNbh73C+6ZVe3Ku5dpauAkU6tjGXprrC/J2rWaASFxdlQUhD99yT+4YYrMwlfk7o1g5J0cWt8eljZJ6zCu1x5ZvfFV8WitKtAK7EAe1OAH/AeaFcDSmBrSKt9XVLvh7Mbfui2Sb/N/kHjNEOOJX5augAAAAASUVORK5CYII=","s6_05":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADrUlEQVR42u3YbcyWYxgH8F9Ia5iNFMaEtSY90bMpyxM2K28fYmNE2RKrvCzLmKVhaGPykoXMS0YhtDbzMn2hvEy1xcITSnqqRWymDymUfPnfdu3adfc86a6eD8+x3bvP8zjP67j+13Ee/+M4rosu6ZIDK92KkyP7DOgUoLZsbv1vfEgD7Z6MZqzH8kYZPahBdqZhLd7CMnyE4zsLwCbcUtKdh6s6C8AB6FOhb+4sAI+qo+/VWQDurKPf1VkAbqmj/70RADuaZm7AoXgfP5bWfsI/FQ+7vo6tZgzHJrzZCIBP4taMN2Aq5hbWN0V/Uum6tRW2bsaj6JH5bZi5N0d8VgEcnIhXcF9Btwatpev+xDcl3dOYVQAHt+9tDP6KJRX6ezG9MF9RWl+JHwrzFzGpws7ivQW4DtfiAWwurU3FTRmXS9sy/JzxwxhXWv8eUzC2ESzeiHtwbG5WBPoUzg3A4jF/WCDXnQV9W6pOfzy+L9LMXWgJcWoyKwx/L/NvsQD98gCwLacwpKDbZ3lwDSbjCvyVWnwNPs/6ovw/EuCtGJFT+KWRifqSdq5dgJH4O0zfgRnx5IUYFbKMwKft2BryfwDencR8+W72LMb1OBxn4g58GV0bxiRP1pOheCFh0ndPE/XzSQ8X5WjW4beUsLYQ4YMk7dOTI6EnuqdH/Cq605JT+wXIMdlfa+Gnx/4etfx9S2VtdfJij8RWtwCfn7Uj8DZOwKDkxqGYmOZ1G7bHKb1xCg6O7ZZiGHS05Z+f/5l4NbmtJr3jjYuTNrbHY7W01AvPYFhIMzuVZU3Bxqk4B/enOo3G0o568B1ciivTxu9Oanu34bJ4fUHYvTOx+XU7De+inMYobCh6sIoko3PD10rgmvPExXeNwYV5T7wUzzdFtwMDKxg7rDBvDbkG5wHbZXFL/t8t6MYkr32Cz+JZ+AITwtrVOC432pojH4nXs3dgiLUUz5YahRVpcM/oCItrx350QTcXH6d0TUt8rcR3KXPLMSfgB+GCinh6EOfjiVSiIgEPK4fb7jxYqwjjS/q2kKUGvqni2vEhThlcf5yd8eyKpndsna6oEuDLOcpBicP+hbUJpVasLKvi6bJsLbwaTC6tzUjjuippqkOVZHgC/uoU/1351Yw/VtHLDccf2TeloiN6KK8Gkwr2diUWl4SYG/ekkowLyOvixe5p49/Awor9vcNkdcrWnMTqxJChe95nFubU9svHoxvzEj+vIs4O+McjeK7rg2GXdMl+ln8Bg37g46PSgOAAAAAASUVORK5CYII=","s6_06":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADAUlEQVR42u3YW4hVZRQH8N/MOOlIZCg59hC9WGQEFlESQShGGYqNUXZRTK3IsDTKC2j3FIlSaIKhsiy7YBBeXgTFUQkFe5lugr0o5UPmqGRBpcmkvqyJzWbO3ufM7J0+nAWbs/f6Lvy/dfmv9R3qUpcLKw3Jj2Gt118UoP7oPvDfe2NBe07AXswsGmwRAB/CLtyO0xcbwOewIfE9pGiAgwaw9k0sSunGYFO4/E80pcbPJt7XY3kRAEfhaEr3aYV4G4F7wzOXZ+z5Az4owsVT8RmmJHS7M5LhX/yds+dmjMVPRbi4CRPjmYyTGD+AsPgYK8tKkq24BtNwpsKccxnr38JGvIOXy8ri9bgS9+HXPsbPVli3HF+jA5PwCt4oi2Y6cBPmRLCnLZgG+RQO431cldAvwbtl8eDruCd4cGfKgr1u/h3TIxzWYXgf+zyJz8viwYUYhtfwGx7AJVHf/wq6uQ7v5ezzCIbiafxSK8A8C8/GFViDfWgOa23DLZEY1UgbWsOi+2sBeAr/YHDGnMnhxsU4FLo78Xjw4pmMgzYElTXhxjjw87UA/D6CfCR60u1ZxFtDHKI5oR+Kr7AjwDUmPNIQ65pxHHtwLMZOVePihzELLQGqJ4ffGnEkaKRXvoksb8sxwEGsTVi+qiT5Ds/gthoSZi1OJOr21Chpo3FDxrrRuKzWJPgxqsWXVYJ7NYh3bmR0a+gew0vozFl/rj9Z2h0clkcRi/ARluGFaLe6IzzuwFJ8iC/KaljnYUWFsSewBaswP3Q9qd9xYc2taC+ro34Rz6Z090f2dURSpWM6me3XYjW+DSuX0vK/jUeDdu7GgShRd/Uxd2QFXUdUnAXVxl+ttfiTINPj4bKb866xKWkJkIeC3PPm96sW34rtOe18lnSiKxJpUhSBnqIAPlhFNrZkeGVDNAa9sj2eQix4dZDvz3H3TZas3jZrUJS2oxV6yPllXjsPY0Y/3boimOB/vxdnyaWJnrF9IBuVBbAr2vl1F/KfhSyZ1ld3XJe61KUEOQ/wDJzxm6jmSQAAAABJRU5ErkJggg==","s6_07":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAEAUlEQVR42u3Ye+zXUxgH8FchGtNGyZ1UqKnEFLlk0gVLLi0TS8NStua+4a/8UZvbRuY2abNsbaRlU3NLjUIZESKJXMoKW0Ym0/jn/bPjs++3vj99rd+sZ/vuc57zfL7nvD/nPO/nec5ht/zPpV2pdOrae5cD+mnjqn/oezZx7JvRHrOwsVmDNgPgEXgCw6OPxmS80wyA7ZswxuMFOBiIBXnucoCX4rwa/Z1xZlsA+Mt2bN+2BYDvF762As8Wtk93JcD+eW7EwrQnYgyewfqAPxTj0avy/4vSPyQkazWLD8MluDBbNRWfx3YSXgqIWeiCB7E89rswHXMxGAfgNnwS+1xcXIY+zMG1jQK8HdMqQbwXrgzITiFBZ/QL0MHFu6vSN67o2w/d8Fyx+n/nB1yDR/BeI1vco5phEjLW4LIKmJbV7lzp61rRb6kDrkV+qBfcawFcXKNvY75ueL7494p9dNE+FH0r9vsxNh/eLjtUyhdZ9Ya2+OOK/me299Wi7yk8jEHRzylsfXBI2ltxRVavlH4VfW5rWLyiAqYdbq0RXsYki7QQ56y0T81zW4hWBTcZQ7EuK3sB7q4HcI9S2We/Li3NhVgSv9sWn/qj4sQ/4wVswbCwfRHuDCGG4pXi/YNxdVZ7Cq7Dy5njb9m65fuGwswGzMsPzk+c659JN8Rn1uO+PE/O6myNSyzC8dnO4QlZB2a8dQnkHzWjHhyH62sk/y8zyar47QiMyqq8jdMSiDvWmXtJcvmmnakHB2IG9qph64bf8HXi3NHYGz8mR6/Huzgx9lI+wGNVcP+mHlyGCZiEAelbE8dfiJWZZFi2fWpALko2kW3ugROSQb7BHVXf29mSfwBuwpt4qIZtMZ7H5ZiNM8Lyt2qMNSGxcnlc46vtbfGOioUzw8opmawK7pTEsI5FLn4Nh+djRtUYc3lAzg9ZlibUtKqa6ZM/vp5t654BS+mLp5PqWvyqBeDmtOeF2dUY+kChD8I9rfXBSUWWkFVcW+g9s3Ldo68v6r+1YfGI6NNTdc8NqTokRpbSO8G+oWKhK06v9M1JQt+cvPlZAU6YvKHQX6z8f0iRRZ7EuXUiRkNbfEyNZC9BtkOOlysqtiojl9YoBmZgZCWNlrJ/owC31YlPm3F2/Ko8b8yuwdajQqj5RYVzXMYdWuTwX/PO2Hr5eM86LBuZTNATRybwziiY+iH2TbJfkAkn4dHCh+9N5T0sRFpdzDERM1NNr/6vrz66h8E/pBgYmqp8Om5oC1cfvbKa+xYHqJYz87SdvQZpxs1Cv+0cvA5qC1cf39XpX9mMS6RmAJyJGyt9m3BVI9XKjqReRd1aWZYUd2zC0fiC8a2SRivqfyNvpIrZLbulNfIXCBL2lSbhjQ0AAAAASUVORK5CYII=","s6_08":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAEDklEQVR42u3Ye6yXcxwH8Fe5VSJj/CKii1GmImpldjSa+yijtWxYM01biLWlaJg5bNnY5LI0cluzVAyN8k/TfSdESlGWzkqXoY7Ekn8+h++ePc/v+Z0zW2znvf32fO97fz/37482tOHwol3a6VLp+58g9fOOdX+3jyxZezY2lqzpje7ogmNxEL9iFxqxuWR/N3TGhrzJIoJX4gkMwAu4OzM/DDejDr1wTME5+7EVK/Ae3s7Mz8AYdAyCd2B1mYr7YjG6xvAX6I8KbsA4XNBK7W3Dw5gVZGZl5mdhbJmK+yfkoF9I4JxQYxZ7sAk78TuOwonomTmnWZ0vY2ysreoTRQSXoQEXJmODcta9jnewNgjm2W8PDMGIuHgzhmbWTg4Vf1+rF/eOW05C+8yejaHmT1qo3sF4OoecMJ1387y4fcFhm8I59mbGv8X1Qa6Cy3P29sBUrAxP3o2vMDoc78WcPaNbEwdnhhRT3ItnQv1Lw3vn4S10wEjcWCLJr9GnINw01hoHL8khJ+wNnkpCy4j41Yo+BeNDMDc7WKTiIpEfSuzp38ZNeYNFBK8qGK+L75aCcFMN8zEcA8Nrd+cIpVILwUERw/IwKRzjfqxCE9ZgAuZUIfd+mMGiCGH1uCwnjQ6oheBpGed5Cfui3REX4aO4SP9wmAbcXoXgCTm29yUey7HDUoKdk/ZuPIpbsRBT8GQm7HTDs0FeFadbkhPwF+ObpH9eLQRT6TVG/lyAq8OO0vTVC29ksk6zdLI4KWlXkvPXJuNdayG4P2mnUhkXAXc57sP4qFDqcs5YFDaaHfshMsZnuCfHuQ7UkovTDafEbXeE7cGZkbKqYW/Y5LSwvdWRXQ5GJoIH8TH+zJhUKcFt+CkM+/gICx9Ev1YcwDqMypm7Da/G5YdlzKOhFhVvyFTB18T3xxYQ3FplbnZid0NxcTK3pNZAnd5kTFQ381tAcBXOiggwsUBL6eWFUJbWSvDDTAx7IGLf+CTdFeFxnIr1eAjT8Vomzp6bnN2M6S1JdXOj6mjGXUFyRuzpHgVDiiY8Es4wKvNOGR3xEu4M6aZYj+daWm5NiNIqW/nWJ/1r0SlC0+eJ7fWL9HZ69PfhuEiTi3IKkEvxaV7BekS6skPnk9PuilBRKuUr4m3yHbZHLl0X2eCXjBoHRvEqvPZovJnzApwZmvknBDTtLJXg4Mgc00qqk2Xh3b9FUD8jvPK6zNo1JS/BzVH0TslKMI/g+RFAK4fhT4V5GFn2JulUQK4+5+HdWuxJyjUZm+5a5sVbkziVPjEn45ZQ/YJWkNoVVc/IqGoG4ZUcb95eluoag8TEMPI5eD6ZXxi/Stjb8Pj2jPTVDn+EA60Mr10epVkWW2LtoaiKpv7v/t1qQxvaUIK/AKky+BpZ06/yAAAAAElFTkSuQmCC","s6_09":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADCElEQVR42u3YXYgWZRQH8J+lIbZSkaEmlmaZti0KfRFJ5CaIVFIJQVAbEphEYah4UXYRFRlEglehWAYF4koJRV1I9EGhGLEp4QcFYli0BbaihYK53ZyBh4fx9d3ZfecF8dzMPOecmec/53seLtIFTqMaCa+YeEvLARzv399QfklNhrgfr2M3BjCId5p5cHQLQc3C03gcU0rkV7UT4Jt4DuMa6Jxt5kUj7eJ7sR9rSsD9kK1P1A3weXyF2Rn/IF7CmYx/qE6Aa7GhpCpsxnLciLsS/jF8UVcMrsCrJfyV+ChicWkm24If6wC4EK9lvD8D0GdYh9WZ/JewtjoAvoiOZL0HPRFfb2FVpj+IZTjS7AbDicFnI2sL+gSPBrgNJeDgSXw5lE2GY8Ge5H4rXkA/3s9kRc1bjg+HuklVC3YnWflxxNn4iLsc3ACewqYqG1UFeGdcv8cbmBMZuyjT64tW90FVN1V1cWG9o2GdZRiT6WyMRPl5OFlYFeDMuD5SIvsWb4frh03NAFyAyXF/BjfhXIPid9iJy/FEg3lzdLTAXSMB8B50xv1/mNRAd1y0tdnJuwdLauFloTsiAF/J1nMjWyeX6E7CDvTiwEi4+NJGwrEd15Sx/8BiXB/xdhjTQjYe80N2FL+eD8Dpf/5qSZnpi2t/DAWr8G8ifzA6xtp2WLAY15dEsgzENLMLd+Pq5OO7Q6cPf1exYFWAp6JjjMW8yNYt+By3Y2qi2xm8PTHp1ALwWIAoOsp9kZXb8C5uw82J/tQYLHbGsy2PwWLoPJ6s1+C9uF+M7Zn+rVWGhaoWhN+jTHVnJWg+vo5WNxNdiXwKbohS1FIXF/RNxFhnwpuGx2Kk78W1mXxOlKa9dQAsJpqusIykHvbEoNCL66LDFDQjrHiyDoAD4dLpcZqQ0gO4Ep+GrChBE8OC+1qZJCkdwcMlP1DC3evjhz6lO9pxsvAyHsJPGb8jPiClCe0AKNzZhWdKrDbkWbSVx28bI3u74+gtt+rpZl7SjgPMGTHt/IZD5zvAvEgXPP0PapinSzvdS6MAAAAASUVORK5CYII=","s6_10":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAEzElEQVR42u2Ye0xWdRjHPxKaiFiphIVijSRoVMxkFa20sgvRzSzK0rJFV6tZMdPSWuZSHKMbbc6uq7ayzGil1boYkZRlWLNsBGVWvGZYyUUJK+yfD+2MOXpfOFuu8dvenXPe9/f+zvN7vpfnOQf6xv989Ate7JdyxF4RVNPWjf+cx4W89mTgNmB0WAuGFWAKUAncBOQAq4C8MBbeJ3gxcHByrP/PAsYBjwDfAecBL7vug0A90A5sj2XR9h2NoQR4AlAM5ANDgBnAr8ChwDfAOQY/UqTqexJgbyCeCHwN3AAUGMBoYI7n5wLXApuBU/8LDlYB8cBGoMHvkoAMzzf7WzMQ8bsxsd4kPsb5FwntDkWRCCwF7gJ+AjqA3YH5FwMnAp9LgZHAAGAFsCbsDJ7kDbcBbcA0YAswWEF0mmiLxwuB6SZhHLALeAwYYbChq/hOIAG4EXgf+BmYAHxl5iaZ0XahHGsC4oAK4FngNyBbFDqAmjBUnAXMBNIN7CO//wF4TdjiFcwUORgB/gD6A/cD7wXWq/WYDyQDa7sLMD4KA54C7BSWZOBW4ADgL7NQp2KXAQcBP1pCk4B9Ne4zXa9VcZUBXwKXAuPlc484eKBBVpmxiJ8Gj41mZJBBjwIOEZkkYJOCaje4NjML8KZzknuj4g3axSzhehd4vsuc+WYxooCSDLgF+AV4qcv8dOBe4GSrzvLeiqQKSFMkacDbgd8WqNBaYJikjwhtttk/Uj9s9T8LhbwUeDSsUrdGKDIMuFXLONrylgKUWEHGA5eZyVwgVQtqkZs5wGdAeTSlLhajfkV47vNG27SY/YHFwjzWa/TGBuACPfB0N9LkWsGRqsDWRcPBTOBh1ThIHq3WXu4BDga2epzs3A/9b/8uay5XGJnAWwqkSRoUAIXW7y3W9lv0y25VPNQFN6m0apvQj4GrgG8DnGsL1FkMoLnLepsNercZzxPiTqu5w43Hmcl/tZmdfk6zM2kFjnO3BcAnlrBaK0epdXiWIpnkOpe7yadswUYBzwGLgAeAwzXwUn30T+D7aCBuNFvVBlCiHy4FjlKFC4ElwpvhJoqEJyIXr3MzLwj9zcI7QfqcrUWtMsu79tQz7knFLd40G5gtD6erymrgHc13hjd8UtJnCl+aKq6TEh1SpM5NNANTLZ8rgbv9vd1kRGUz7XpVixANELJUBbNOvhUJY72ZOMbNfWCWU4R0u40tZvZKG4hFNrNzVP36aAOMaBfThPt1BXG13HlD+HINqrNaJLqpJ7y+HjjeDqjZOj7VTZfLyxVWrOJYW/4lwKd63BjgaRV3CvC4c2YDhwWagUI5hnwtBF60js/1ukw+pwOv6qlze9oszLONKgfOkGtFlrcKe8Iau+ZOw00LPLN0tlMLgLPc4DLPVwPDpU5Nbzrq2/XDmWZsrTAlerMm623nSPB4rOrOVUDFCqUEeMZKVGjp7PUzSZm+V2h1qJKH2XJueKDdT9GWRqjgBCtPvh3MEDn6kNCH9tC0Uk7mC/FAP3kK4Xx7wt+FPkcRDpNnQxVTZXeQhvnyKNub9gOuAS4JUGaDXc5iS2Nzl5IY9cujWB87g+OLwHmlbxPmeb0euGJvfP1WI+eywnr9Fk+4Y751N7QRdoAVfe+E+0aM42+ckF31plxBtAAAAABJRU5ErkJggg==","s6_11":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAEs0lEQVR42u2YWWxVVRSGPztYRWN9AWoLyGSkjFXUCpSglkHjRB8ETRwxYIJDUFDfGkUfNI5RVNQYE42xIuKEQo1CHEAoCooIrVVqAxLQSFpSo1UGX75jVm5ue3uboj50JTt73332Weffa6/1r7Uv9Eqv/LdyTPxR2H/k/wJU677t/4xz0jx/CzgC/AmsBG4DzgKKexBDKVAFPAU0+b0jwPWpC/PSvHycfT5wsQ0BbwHq7L+yzyTFwNnAGKAMGA8M7mDtoa4A/BSY4fg+gZWrvNyWSAuwDVgFvA40On85MFswQ9xsqtS7wYPANc592xWAbwP3O14H1AJFwF7nhgDjgKEeSYXthwCwErjK8XbgXWAXsFUDRJkpwM22jAC3aepc4FTBLdFfPwI+1E8B/gKeAHanKH8NmK+OauCN8GyG/rcHWAwMc/6LdGee04EvrLIv03KDVbrEo3kkHDHAxmC9xPIbHe+3f9H1q4GbgAHOTw46ugzw/QAQ4NXwbFewYIH9ySnvlwD9U77RAhSGNZ/bn6Ofb80G4Jf2ozzmxKIHgKuDHxUFn7s1vH9DOLq+9rcDN4c1G7TiKcCOjo44rwOAdfriaK2xHpgDfB/A3WWUYxBE598EfCO1PAvsA9YCTxtMowV1oevXd8RROZ3w1/pgxcSHEhCPAw8CvwJzgcvkxURq/fg9wEluoDI8S3x4YPBZsrFgPOYngQXAYdk+HxihJa7rRPke4F7754APBJoL/KGeyer9rDsAt4RAGKmiaPGFAVyV/jUKaAfWAEt1lecNtvkSeKp8BzR3B+Am4CXHr8h1A4ErgJ0SOsAZ+laR0XisQdIXuNQ1SyX4djmx3U2Xd2a9nqpm7gYeMGCqgdOBZcAgYJKZpEermWzlePskFTYAvwSfPar14CJ5agPwkxE5y+Ouds0kA6CP6S4h6feAS4KuObpUrT43Vl1tnkBaC+ZlKJNukajTSZPUsy6Q8FD9cBnwUAq4Fxy3a+1E7+5UgF21YKWFQZN5tsDSqA8wAWgFphlMiZwG/Ca1ECz8sfTSZhDlWZDkB67dnq0PJnn4DiuQ84CpwESJutDonh7eaUwBV2WdmAs8rM4Cfw9UD8D53ckkFcDvpiT0p5KQVxdqsVrgMceECuVNYIU+fC1wp+ReBkwx/a3uLsBi4FyduUXLrQBqgmUfBZ5xvMAilrCZmY7nAS8H4CuDfzaH0yrOBuBwibfBnU7VXyrcdZIRfgy5dHl4f7nBcjjk7+kGTwlwpmDrrZCGGdVdBjg53BsArgzPTgjPD9p/nSYLNav/UCjBkvIs199J5YQ3xy6nummBdNEP6yzl1wVSTm6A41Lenxh8Mtd+sYVupT54ItBPjp2achnLCHBKqJ4BLrIfLNdVWEXPDlQyz6oFIz6RG73LHAibjLI5nNpwa85OAU4I41nei0sFNiiU+Yn8bGnWGuZ2yqFjzEaLnG+TmJsE0hiuBoUWEBkBRl6bm+Z5s9SyRt+rT7OmxpaQ93jgAl1nhC2dlAPvZALYL6SkJi/Ta4FPLOOzlUZbTZgbG+7TZR5tfrp/FtKlugEe5f4OrHM0pFTDNAB7MxULu23/puwIGatXeqVXspG/ASsdMy55fKliAAAAAElFTkSuQmCC","s6_12":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAADjElEQVR42u3YW4hVVRgH8N80WaZOE92mnKjM7qTd6R4HMbsSWlrNQ9BD9CQNSjFFCRGTFFTUQxQ9dMWQqaQCMehiGRFmmdlYjRGIiOlY1lRDlGa9fEdWm3P2OWfOlulh/rA5a5219lr//d3XYgxjGF20pJ32jtP/F6SGtn+9t73/KHE4Cu1owwT8g5/Rn53YKMGpmIeVWN3AO5fjMpyB4zAxtLcLX+ItrKr0ciMEb0d3fOXDNebOQAmzMB0HZcY/wUdYhwGsrbZQvQS78QSGML/KnCNDutfjQhycGV+BD/A5vsJgPRvXQ/COIAeL8WFm/GzcgGtwTmZsLd7Bu/E0jFoEr8UziVpeSMY6cRPuxPEVVPgqXsH2Zrwpj2An7k1C0bJELbNxFy7JvLMeTycf1TTyCC5MCGzCy9HuxX2ZuTvxJB4sOh7lEbw5aW+I375whBTvowef7YuAWY3gglBxGRNDbbMz83qxqAAet0a8fC/Cz17sV+WFKzP9UgVy8wsgd0EE/JciXg7UI8ETcVaNhefhtSbJLcRj0V4aWhusl2BHzsK9BZBbkJBbg65qEyupeHLOwn0FqHU67k/6ixt1kvac+dPwIg7AnhGQ2x2Fw6HRX403ov0AduCpWgRbczY4LZ6iMJw4S3dUNjUJ/pWzYDm3to5Qgnui5Lou+idgSkjyWfxUj4p/ydlgI+4pQHKf4vzI4V1hhz31OsnWnIVvKSjPLsIP0e4JFVfEf+xt/KQj4G/MrVDPlXEefo+KZaT4PlLkqTglyrUN+A7+HN6RS3AIV0XqqYZZ+AMfN0FyW5Rvu3E1Lg1b3JISrJbqlmb6r+PuzH+PRMDuaFLdD4WgSiHZmjYIz+PHpD8Bj+LxzLwb8SYuKsAuN1VKdZVUnFYwpSR4L8eSSOhXYHyMHYPb4ndjpVDRKGrZYBnfhGSODbJboxTqD9s7MDJLWRPnYmYQ34Jf9zXB4ThPzMG48OoVsfHmOAIM4Oj4CDg8HGhmnPIGM6ZSKEHh9puDZGeQXpmM9+O5yKGtkRlawnFKET5OxqS4OfitaILlg9DOCAXT4rCd9bY1YZ/ro39YXGu0hernhmSnhsPtCsKFECynpnU4MzbpqzLv2whJS0L648J+20LlF0c2mhMBejIOyabYlOBIbre6gsgXDZjVjJD+SWEGnUG4Jex4VTje29nbrdG+futIKqNtla7fxjCG0ca/oqnTBKLfN6IAAAAASUVORK5CYII="};
+
+        // EXACT OFFICIAL RSSB CET 10+2 SHIFT PRESETS (Using Exact Sprite IDs img:s1_01 .. img:s6_12)
         const OFFICIAL_CET102_SHIFTS_PRESET = [
-            { date: '2026-12-01', slot: 0, code: 'D347', syms: ['⇨', '△', '❂', '■', '◎', '❖', '⌘', '⤴\uFE0E', '★', '÷', '♥\uFE0E', '✛'] },
-            { date: '2026-12-01', slot: 1, code: '601P', syms: ['▲', '▼', '△', '▽', '◀', '▶', '◁', '▷', '◣', '◢', '◤', '⇨'] },
-            { date: '2026-12-02', slot: 2, code: '56Z',  syms: ['☑\uFE0E', '✎', '◉', '♣\uFE0E', '◈', '✂\uFE0E', '⊘', '✳\uFE0E', '▣', '❧', '☒', '✒\uFE0E'] },
-            { date: '2026-12-02', slot: 3, code: 'K1K2', syms: ['⇦', '⇨', '←', '→', '↑', '↓', '↖', '↗', '↙', '↘', '↔', '↕'] },
-            { date: '2026-12-03', slot: 4, code: 'X16Y', syms: ['✌\uFE0E', '🔔', '⊞', '✍\uFE0E', '☺\uFE0E', '👍', '✉\uFE0E', '⌛\uFE0E', '✋\uFE0E', '👎', '✎', '✟'] },
-            { date: '2026-12-03', slot: 5, code: '9KK',  syms: ['〰\uFE0E', '❋', '✣', '❖', '⚜\uFE0E', '✺', '❃', '✪', '❦', '❀', '✤', '❧'] }
+            { date: '2026-12-01', slot: 0, code: 'D347', syms: ['img:s1_01','img:s1_02','img:s1_03','img:s1_04','img:s1_05','img:s1_06','img:s1_07','img:s1_08','img:s1_09','img:s1_10','img:s1_11','img:s1_12'] },
+            { date: '2026-12-01', slot: 1, code: '601P', syms: ['img:s2_01','img:s2_02','img:s2_03','img:s2_04','img:s2_05','img:s2_06','img:s2_07','img:s2_08','img:s2_09','img:s2_10','img:s2_11','img:s2_12'] },
+            { date: '2026-12-02', slot: 2, code: '56Z',  syms: ['img:s3_01','img:s3_02','img:s3_03','img:s3_04','img:s3_05','img:s3_06','img:s3_07','img:s3_08','img:s3_09','img:s3_10','img:s3_11','img:s3_12'] },
+            { date: '2026-12-02', slot: 3, code: 'K1K2', syms: ['img:s4_01','img:s4_02','img:s4_03','img:s4_04','img:s4_05','img:s4_06','img:s4_07','img:s4_08','img:s4_09','img:s4_10','img:s4_11','img:s4_12'] },
+            { date: '2026-12-03', slot: 4, code: 'X16Y', syms: ['img:s5_01','img:s5_02','img:s5_03','img:s5_04','img:s5_05','img:s5_06','img:s5_07','img:s5_08','img:s5_09','img:s5_10','img:s5_11','img:s5_12'] },
+            { date: '2026-12-03', slot: 5, code: '9KK',  syms: ['img:s6_01','img:s6_02','img:s6_03','img:s6_04','img:s6_05','img:s6_06','img:s6_07','img:s6_08','img:s6_09','img:s6_10','img:s6_11','img:s6_12'] }
         ];
+
+        const SYMBOL_TEXT_FALLBACK = {
+            's1_01':'⇨','s1_02':'△','s1_03':'❂','s1_04':'■','s1_05':'◎','s1_06':'❖','s1_07':'⌘','s1_08':'⤴','s1_09':'★','s1_10':'÷','s1_11':'♥','s1_12':'✛',
+            's2_01':'▲','s2_02':'▼','s2_03':'△','s2_04':'▽','s2_05':'◀','s2_06':'▶','s2_07':'◁','s2_08':'▷','s2_09':'◣','s2_10':'◢','s2_11':'◤','s2_12':'⇨',
+            's3_01':'☑','s3_02':'✎','s3_03':'◉','s3_04':'♣','s3_05':'◈','s3_06':'✂','s3_07':'⊘','s3_08':'✳','s3_09':'▣','s3_10':'❧','s3_11':'☒','s3_12':'✒',
+            's4_01':'⇦','s4_02':'⇨','s4_03':'←','s4_04':'→','s4_05':'↑','s4_06':'↓','s4_07':'↖','s4_08':'↗','s4_09':'↙','s4_10':'↘','s4_11':'↔','s4_12':'↕',
+            's5_01':'✌','s5_02':'🔔','s5_03':'⊞','s5_04':'✍','s5_05':'☺','s5_06':'👍','s5_07':'✉','s5_08':'⌛','s5_09':'✋','s5_10':'👎','s5_11':'✎','s5_12':'✟',
+            's6_01':'〰','s6_02':'❋','s6_03':'✣','s6_04':'❖','s6_05':'⚜','s6_06':'✺','s6_07':'❃','s6_08':'✪','s6_09':'❦','s6_10':'❀','s6_11':'✤','s6_12':'❧'
+        };
+
+        function getSymbolImgSrc(symVal) {
+            if (!symVal) return null;
+            if (typeof symVal === 'string' && symVal.startsWith('img:')) {
+                return OFFICIAL_SYMBOL_SPRITES[symVal.slice(4)] || null;
+            }
+            if (typeof symVal === 'string' && symVal.startsWith('data:image/')) {
+                return symVal;
+            }
+            return null;
+        }
+
+        function getSymbolPlainText(symVal) {
+            if (!symVal) return '';
+            if (typeof symVal === 'string' && symVal.startsWith('img:')) {
+                return SYMBOL_TEXT_FALLBACK[symVal.slice(4)] || '★';
+            }
+            if (typeof symVal === 'string' && symVal.startsWith('data:image/')) {
+                return '★';
+            }
+            return symVal;
+        }
+
+        function renderSymbolHtml(symVal, sizeCls = 'w-6 h-6') {
+            const src = getSymbolImgSrc(symVal);
+            if (src) {
+                return `<img src="${src}" alt="Symbol" class="${sizeCls} inline-block object-contain align-middle select-none">`;
+            }
+            return `<span class="inline-flex items-center justify-center leading-none font-extrabold">${symVal || '⇨'}</span>`;
+        }
 
         const SYMBOL_CATEGORIES = [
             { title: 'Shift 1 (01 Dec • 10:00–12:30 • D347)', symbols: OFFICIAL_CET102_SHIFTS_PRESET[0].syms },
@@ -1564,21 +1671,39 @@
             for (let i = 1; i <= numSets; i++) {
                 const sName = `Set ${String(i).padStart(2, '0')}`;
                 const meta = getSetMeta(exam, shiftIdentifier, sName);
-                html += `<option value="${sName}" ${selectedVal === sName ? 'selected' : ''}>${sName} • Code: ${meta.code} (${meta.symbol})</option>`;
+                const symTxt = getSymbolPlainText(meta.symbol);
+                html += `<option value="${sName}" ${selectedVal === sName ? 'selected' : ''}>${sName} • Code: ${meta.code} (${symTxt})</option>`;
             }
             return html;
+        }
+
+        function updateHomeSymbolPreview(mode) {
+            const isQuick = mode === 'quick';
+            const ex = examsList.find(e => e.id === document.getElementById(isQuick ? 'quickExamSelect' : 'loginExamSelect').value) || examsList[0];
+            const shiftId = document.getElementById(isQuick ? 'quickShiftSelect' : 'loginShiftSelect').value || getShiftOptionValue(ex.shifts?.[0] || {});
+            const val = document.getElementById(isQuick ? 'quickSetDropdown' : 'loginSetDropdown').value || 'AUTO';
+            const prevEl = document.getElementById(isQuick ? 'quickSetSymPreview' : 'loginSetSymPreview');
+            if (!prevEl) return;
+            if (val === 'AUTO') {
+                prevEl.innerHTML = '<span class="text-purple-700 text-base">✦</span>';
+            } else {
+                const meta = getSetMeta(ex, shiftId, val);
+                prevEl.innerHTML = renderSymbolHtml(meta.symbol, 'w-6 h-6');
+            }
         }
 
         function populateQuickSetDropdown() {
             const ex = examsList.find(e => e.id === document.getElementById('quickExamSelect').value) || examsList[0];
             const shiftId = document.getElementById('quickShiftSelect').value || getShiftOptionValue(ex.shifts?.[0] || {});
             document.getElementById('quickSetDropdown').innerHTML = buildSetDropdownOptionsHtml(ex, shiftId, 'AUTO');
+            updateHomeSymbolPreview('quick');
         }
 
         function populateLoginSetDropdown() {
             const ex = examsList.find(e => e.id === document.getElementById('loginExamSelect').value) || examsList[0];
             const shiftId = document.getElementById('loginShiftSelect').value || getShiftOptionValue(ex.shifts?.[0] || {});
             document.getElementById('loginSetDropdown').innerHTML = buildSetDropdownOptionsHtml(ex, shiftId, 'AUTO');
+            updateHomeSymbolPreview('login');
         }
 
         function populateAllExamDropdowns() {
@@ -1729,19 +1854,19 @@
                 submitLbl.textContent = 'Save to History & View Score Card';
             }
 
-            let setDisplay = '✨ Auto-Detect Set & Code';
+            let setDisplayHtml = '✨ Auto-Detect Set & Code';
             if (s.setCode && s.setCode !== 'AUTO') {
                 const meta = getSetMeta(activeExam, s.shiftKey, s.setCode);
-                setDisplay = `${s.setCode} (${meta.code} ${meta.symbol})`;
+                setDisplayHtml = `${s.setCode} (${meta.code} ${renderSymbolHtml(meta.symbol, 'w-4 h-4')})`;
             }
 
             document.getElementById('profExamName').textContent = activeExam.name;
-            document.getElementById('profShiftText').textContent = `${formatShiftFullLabel(activeExam, s.shiftKey)} • ${setDisplay}`;
-            document.getElementById('profSetBtnLabel').textContent = setDisplay;
+            document.getElementById('profShiftText').innerHTML = `${formatShiftFullLabel(activeExam, s.shiftKey)} • ${setDisplayHtml}`;
+            document.getElementById('profSetBtnLabel').innerHTML = setDisplayHtml;
 
             document.getElementById('omrSheetExamHeader').textContent = activeExam.name;
             document.getElementById('omrStripShift').textContent = `${sObj.name}${sObj.date ? ' (' + formatDisplayDate(sObj.date) + ')' : ''}`;
-            document.getElementById('omrStripSet').textContent = setDisplay;
+            document.getElementById('omrStripSet').innerHTML = setDisplayHtml;
         }
 
         function resetToHome() {
@@ -1752,9 +1877,29 @@
             checkAndShowSavedDraftBanner();
         }
 
-        // ==================== SET & SHIFT DROPDOWN MODAL ====================
+        // ==================== VISUAL SYMBOL SET & SHIFT SELECTOR MODAL ====================
+        let visualPickerTargetMode = 'session'; // 'session' | 'quick' | 'login'
+
+        function openVisualSetPicker(mode) {
+            visualPickerTargetMode = mode;
+            const isQuick = mode === 'quick';
+            const exId = document.getElementById(isQuick ? 'quickExamSelect' : 'loginExamSelect').value;
+            const ex = examsList.find(e => e.id === exId) || examsList[0];
+            activeExam = ex;
+            const curShift = document.getElementById(isQuick ? 'quickShiftSelect' : 'loginShiftSelect').value;
+            const shiftSel = document.getElementById('modalShiftSelect');
+            const shifts = ex.shifts || [];
+            shiftSel.innerHTML = shifts.map(s => {
+                const optVal = getShiftOptionValue(s);
+                return `<option value="${optVal}" ${optVal === curShift ? 'selected' : ''}>${s.name}${s.date ? ' • ' + formatDisplayDate(s.date) : ''} (${s.session})</option>`;
+            }).join('');
+            populateModalSetDropdown();
+            document.getElementById('setSelectorModal').classList.remove('hidden');
+        }
+
         function openSetSelectorModal() {
             if (!activeSession || !activeExam) return;
+            visualPickerTargetMode = 'session';
             const shiftSel = document.getElementById('modalShiftSelect');
             const shifts = activeExam.shifts || [];
             shiftSel.innerHTML = shifts.map(s => {
@@ -1766,8 +1911,62 @@
         }
 
         function populateModalSetDropdown() {
-            const shiftKey = document.getElementById('modalShiftSelect').value || activeSession.shiftKey;
-            document.getElementById('modalSetDropdown').innerHTML = buildSetDropdownOptionsHtml(activeExam, shiftKey, activeSession.setCode || 'AUTO');
+            const shiftKey = document.getElementById('modalShiftSelect').value || activeSession?.shiftKey || '';
+            let curSet = 'AUTO';
+            if (visualPickerTargetMode === 'quick') curSet = document.getElementById('quickSetDropdown').value || 'AUTO';
+            else if (visualPickerTargetMode === 'login') curSet = document.getElementById('loginSetDropdown').value || 'AUTO';
+            else curSet = activeSession?.setCode || 'AUTO';
+
+            document.getElementById('modalSetDropdown').innerHTML = buildSetDropdownOptionsHtml(activeExam, shiftKey, curSet);
+
+            // Render visual grid with exact official RSSB symbol images
+            const grid = document.getElementById('modalVisualSetGrid');
+            if (!grid) return;
+            const isAuto = curSet === 'AUTO';
+            let html = `
+                <button type="button" onclick="pickVisualModalSet('AUTO')" class="p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center justify-center min-h-[86px] ${isAuto ? 'bg-purple-50 border-purple-700 shadow-sm' : 'bg-white hover:bg-purple-50/40 border-slate-200'}">
+                    <span class="text-purple-700 text-lg mb-0.5">✦</span>
+                    <span class="text-[11px] font-extrabold text-slate-900 leading-tight">Auto-Detect</span>
+                    <span class="text-[9.5px] font-bold text-purple-700 mt-0.5">Best Match</span>
+                </button>`;
+
+            const numSets = Number(activeExam.numSets) || 12;
+            for (let i = 1; i <= numSets; i++) {
+                const sName = `Set ${String(i).padStart(2, '0')}`;
+                const meta = getSetMeta(activeExam, shiftKey, sName);
+                const selected = curSet === sName;
+                html += `
+                <button type="button" onclick="pickVisualModalSet('${sName}')" class="p-2.5 rounded-2xl border-2 text-center transition flex flex-col items-center justify-between min-h-[86px] ${selected ? 'bg-purple-50 border-purple-700 shadow-sm' : 'bg-white hover:bg-slate-50 border-slate-200'}">
+                    <div class="h-8 flex items-center justify-center">${renderSymbolHtml(meta.symbol, 'w-7 h-7')}</div>
+                    <span class="font-mono font-extrabold text-[11px] text-slate-900 tracking-wide">${meta.code}</span>
+                    <span class="text-[10.5px] font-bold ${selected ? 'text-purple-800' : 'text-slate-500'}">${sName}</span>
+                </button>`;
+            }
+            grid.innerHTML = html;
+        }
+
+        function pickVisualModalSet(setName) {
+            const chosenShift = document.getElementById('modalShiftSelect').value;
+            if (visualPickerTargetMode === 'quick') {
+                document.getElementById('quickShiftSelect').value = chosenShift;
+                populateQuickSetDropdown();
+                document.getElementById('quickSetDropdown').value = setName;
+                updateHomeSymbolPreview('quick');
+                closeSetSelectorModal();
+                showToast(setName === 'AUTO' ? 'Auto-Detect Selected' : `Selected: ${setName}`);
+                return;
+            }
+            if (visualPickerTargetMode === 'login') {
+                document.getElementById('loginShiftSelect').value = chosenShift;
+                populateLoginSetDropdown();
+                document.getElementById('loginSetDropdown').value = setName;
+                updateHomeSymbolPreview('login');
+                closeSetSelectorModal();
+                showToast(setName === 'AUTO' ? 'Auto-Detect Selected' : `Selected: ${setName}`);
+                return;
+            }
+            document.getElementById('modalSetDropdown').value = setName;
+            applyModalShiftAndSet();
         }
 
         function closeSetSelectorModal() {
@@ -1789,24 +1988,31 @@
             }
         }
 
-        // ==================== PWA INSTALL & SERVICE WORKER ====================
+        // ==================== PWA INSTALL & SERVICE WORKER (CONSISTENT BUTTON) ====================
+        function isRunningAsInstalledPwa() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
         function initPwaSupport() {
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
             }
+            const btn = document.getElementById('btnPwaInstall');
+            if (btn) {
+                // Always visible on browser; hide ONLY if already running inside installed App
+                btn.classList.toggle('hidden', isRunningAsInstalledPwa());
+            }
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault();
                 deferredPwaPrompt = e;
-                const btn = document.getElementById('btnPwaInstall');
-                if (btn) btn.classList.remove('hidden');
+                if (btn && !isRunningAsInstalledPwa()) btn.classList.remove('hidden');
             });
             window.addEventListener('appinstalled', () => {
                 deferredPwaPrompt = null;
-                const btn = document.getElementById('btnPwaInstall');
                 if (btn) btn.classList.add('hidden');
+                closePwaInstallModal();
                 showToast('Mharo Exam App install ho gaya!');
             });
-            // Subtle protection if student accidentally presses back/refresh while filling OMR
             window.addEventListener('beforeunload', (e) => {
                 const inStep2 = !document.getElementById('step2OmrEntrySection')?.classList.contains('hidden');
                 const hasFilled = Array.isArray(userOmrAnswers) && userOmrAnswers.some(a => a !== null);
@@ -1819,18 +2025,23 @@
         }
 
         async function triggerPwaInstall() {
-            if (!deferredPwaPrompt) {
-                showToast('Chrome menu (⋮) → "Add to Home screen" par tap karein!');
-                return;
+            if (deferredPwaPrompt) {
+                try {
+                    deferredPwaPrompt.prompt();
+                    const choice = await deferredPwaPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        showToast('Mharo Exam App install ho raha hai...');
+                        deferredPwaPrompt = null;
+                        return;
+                    }
+                } catch (e) {}
             }
-            deferredPwaPrompt.prompt();
-            const choice = await deferredPwaPrompt.userChoice;
-            if (choice && choice.outcome === 'accepted') {
-                showToast('Mharo Exam App install ho raha hai...');
-            }
-            deferredPwaPrompt = null;
-            const btn = document.getElementById('btnPwaInstall');
-            if (btn) btn.classList.add('hidden');
+            // Show clean Hindi step-by-step modal whenever native prompt isn't available
+            document.getElementById('pwaInstallModal').classList.remove('hidden');
+        }
+
+        function closePwaInstallModal() {
+            document.getElementById('pwaInstallModal').classList.add('hidden');
         }
 
         // ==================== OMR AUTO-DRAFT SAVE & RESUME ====================
@@ -2221,10 +2432,10 @@
             document.getElementById('scCategory').textContent = s.category;
             document.getElementById('scSaveStatus').textContent = r.savedToHistory ? 'Saved in History' : 'Quick Check (Not Saved)';
 
-            document.getElementById('scSetSymbolBig').textContent = r.setSymbol;
+            document.getElementById('scSetSymbolBig').innerHTML = renderSymbolHtml(r.setSymbol, 'w-8 h-8');
             document.getElementById('scPaperCodeBold').textContent = r.paperCode;
             document.getElementById('scSetNameBig').textContent = r.resolvedSet;
-            document.getElementById('scPaperCodePill').textContent = `Code: ${r.paperCode} ${r.setSymbol}`;
+            document.getElementById('scPaperCodePill').innerHTML = `Code: ${r.paperCode} ${renderSymbolHtml(r.setSymbol, 'w-4 h-4 ml-0.5')}`;
             document.getElementById('scAutoDetectedBadge').classList.toggle('hidden', !r.wasAutoDetected);
 
             document.getElementById('scRawMarksBig').textContent = r.rawScore.toFixed(4);
@@ -2267,9 +2478,9 @@
             document.getElementById('calcFinalVal').textContent = r.rawScore.toFixed(4);
 
             // Populate OMR sheet visible + export headers & footers
-            document.getElementById('omrCompTitle').textContent = `Your OMR and the Key | ${r.resolvedSet} (${r.paperCode} ${r.setSymbol})`;
+            document.getElementById('omrCompTitle').innerHTML = `Your OMR and the Key | ${r.resolvedSet} (${r.paperCode} ${renderSymbolHtml(r.setSymbol, 'w-4 h-4')})`;
             document.getElementById('omrExpExamTitle').textContent = `${r.exam.name} • OMR Analysis Sheet`;
-            document.getElementById('omrExpMetaLine').textContent = `${formatShiftFullLabel(r.exam, s.shiftKey)} • ${r.resolvedSet} (Code: ${r.paperCode} ${r.setSymbol}) • ${s.name}`;
+            document.getElementById('omrExpMetaLine').innerHTML = `${formatShiftFullLabel(r.exam, s.shiftKey)} • ${r.resolvedSet} (Code: ${r.paperCode} ${renderSymbolHtml(r.setSymbol, 'w-3.5 h-3.5 bg-white rounded-sm p-0.5')}) • ${s.name}`;
             document.getElementById('omrExpScoreBadge').textContent = `Raw: ${r.rawScore.toFixed(2)} / ${r.maxMarks}`;
             document.getElementById('omrFootRight').textContent = r.correct;
             document.getElementById('omrFootWrong').textContent = r.wrong;
@@ -2358,7 +2569,7 @@
             const text =
                 `🏆 म्हारो एग्जाम (Mharo Exam) — ${r.exam.name}\n` +
                 `👤 Candidate: ${r.session.name} | Roll: ${r.session.rollNo}\n` +
-                `📄 ${formatShiftFullLabel(r.exam, r.session.shiftKey)} | ${r.resolvedSet} (Code: ${r.paperCode} ${r.setSymbol})\n` +
+                `📄 ${formatShiftFullLabel(r.exam, r.session.shiftKey)} | ${r.resolvedSet} (Code: ${r.paperCode} ${getSymbolPlainText(r.setSymbol)})\n` +
                 `📊 Raw Marks: ${r.rawScore.toFixed(4)} / ${r.maxMarks}\n` +
                 `✅ Right: ${r.correct} | ❌ Wrong: ${r.wrong} | 🔵 E: ${r.markedE}\n` +
                 `🔗 अपना OMR चेक करें: https://mharo-exam.vercel.app`;
@@ -2368,7 +2579,7 @@
         async function shareScoreCardSummary() {
             const r = lastScoreReport;
             if (!r) return;
-            const text = `🏆 *म्हारो एग्जाम (Mharo Exam)*\n📘 *${r.exam.name}*\n📄 *${formatShiftFullLabel(r.exam, r.session.shiftKey)} | ${r.resolvedSet} (${r.paperCode} ${r.setSymbol})*\n📊 Raw Marks: *${r.rawScore.toFixed(4)} / ${r.maxMarks}*\n🔗 अपना OMR चेक करें: https://mharo-exam.vercel.app`;
+            const text = `🏆 *म्हारो एग्जाम (Mharo Exam)*\n📘 *${r.exam.name}*\n📄 *${formatShiftFullLabel(r.exam, r.session.shiftKey)} | ${r.resolvedSet} (${r.paperCode} ${getSymbolPlainText(r.setSymbol)})*\n📊 Raw Marks: *${r.rawScore.toFixed(4)} / ${r.maxMarks}*\n🔗 अपना OMR चेक करें: https://mharo-exam.vercel.app`;
             if (navigator.share) {
                 try {
                     await navigator.share({ title: 'म्हारो एग्जाम Score Card', text, url: 'https://mharo-exam.vercel.app' });
@@ -2380,12 +2591,660 @@
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         }
 
-        function printScoreCardSafe() {
-            try {
-                window.print();
-            } catch (e) {
-                showToast('Is browser mein Print support nahi hai — Save Card PNG use karein!', true);
+        function loadImageAsync(src) {
+            return new Promise((resolve) => {
+                if (!src) return resolve(null);
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+        }
+
+        function drawRoundRectCanvas(ctx, x, y, w, h, r) {
+            const rad = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + rad, y);
+            ctx.arcTo(x + w, y, x + w, y + h, rad);
+            ctx.arcTo(x + w, y + h, x, y + h, rad);
+            ctx.arcTo(x, y + h, x, y, rad);
+            ctx.arcTo(x, y, x + w, y, rad);
+            ctx.closePath();
+        }
+
+        // CRISP NATIVE HTML5 CANVAS OMR RENDERER (Exact CET-2026-analysis PDF Page 2 Design — Zero Clipping, Zero RAM Crash!)
+        async function renderOmrSheetToCanvas(r) {
+            const W = 1654; // A4 @ 200 DPI
+            const H = 2339;
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            // Pure white background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+
+            const qrImg = await loadImageAsync(MHARO_QR_PNG_DATA_URI);
+            const symImg = await loadImageAsync(getSymbolImgSrc(r.setSymbol));
+            const s = r.session;
+            const shiftStr = formatShiftFullLabel(r.exam, s.shiftKey);
+
+            // Top Branded Header Strip (Clean & Official)
+            const padX = 56;
+            const hdrY = 42;
+            const hdrW = W - padX * 2;
+            const hdrH = 112;
+            const grad = ctx.createLinearGradient(padX, hdrY, padX + hdrW, hdrY);
+            grad.addColorStop(0, '#3b0764');
+            grad.addColorStop(0.55, '#6b21a8');
+            grad.addColorStop(1, '#be185d');
+            drawRoundRectCanvas(ctx, padX, hdrY, hdrW, hdrH, 20);
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 30px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            const titleTxt = `Your OMR and the Key  |  ${r.resolvedSet} (${r.paperCode})`;
+            ctx.fillText(titleTxt, padX + 28, hdrY + 38);
+
+            ctx.fillStyle = '#fce7f3';
+            ctx.font = '600 20px Inter, sans-serif';
+            const subTxt = `${r.exam.name}  •  ${shiftStr}  •  ${s.name}${s.rollNo && s.rollNo !== '—' && s.rollNo !== 'GUEST' ? '  |  Roll: ' + s.rollNo : ''}`;
+            ctx.fillText(subTxt.slice(0, 96), padX + 28, hdrY + 78);
+
+            // Right Symbol Badge inside header
+            const badgeW = 148;
+            const badgeH = 74;
+            const badgeX = padX + hdrW - badgeW - 22;
+            const badgeY = hdrY + 19;
+            drawRoundRectCanvas(ctx, badgeX, badgeY, badgeW, badgeH, 14);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            if (symImg) {
+                ctx.drawImage(symImg, badgeX + 14, badgeY + 13, 48, 48);
+                ctx.fillStyle = '#3b0764';
+                ctx.font = '800 22px "JetBrains Mono", monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText(r.paperCode, badgeX + 70, badgeY + 39);
+            } else {
+                ctx.fillStyle = '#3b0764';
+                ctx.font = '800 22px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${r.paperCode} ${getSymbolPlainText(r.setSymbol)}`, badgeX + badgeW / 2, badgeY + 39);
             }
+
+            // Subtitle instruction line (exactly like reference PDF)
+            ctx.fillStyle = '#475569';
+            ctx.font = '600 18px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('Laid out like your official OMR sheet. Solid dark bubble = what you marked; KEY = correct answer (green right, red wrong/blank, blue marked E).', padX + 4, hdrY + hdrH + 28);
+
+            // 4-Column Crisp Blue-Bordered OMR Table (Fits ALL questions cleanly on 1 single page!)
+            const rows = r.rows || [];
+            const numCols = 4;
+            const perCol = Math.ceil(rows.length / numCols);
+            const tableTop = hdrY + hdrH + 54;
+            const footerAreaH = 225;
+            const tableAvailH = H - tableTop - footerAreaH;
+            const colGap = 20;
+            const colW = (hdrW - colGap * (numCols - 1)) / numCols;
+            const colHdrH = 44;
+            const rowH = Math.min(58, (tableAvailH - colHdrH) / Math.max(1, perCol));
+            const bubbleR = Math.min(16.5, rowH * 0.34);
+            const opts = ['A', 'B', 'C', 'D', 'E'];
+
+            for (let col = 0; col < numCols; col++) {
+                const slice = rows.slice(col * perCol, (col + 1) * perCol);
+                if (!slice.length) continue;
+                const cx = padX + col * (colW + colGap);
+                const colTotalH = colHdrH + slice.length * rowH;
+
+                // Column outer crisp blue border
+                ctx.save();
+                drawRoundRectCanvas(ctx, cx, tableTop, colW, colTotalH, 12);
+                ctx.clip();
+
+                // Header bar
+                ctx.fillStyle = '#e0eef9';
+                ctx.fillRect(cx, tableTop, colW, colHdrH);
+
+                // Zebra rows
+                slice.forEach((item, idx) => {
+                    const ry = tableTop + colHdrH + idx * rowH;
+                    ctx.fillStyle = (idx % 2 === 1) ? '#dbe8f2' : '#ffffff';
+                    ctx.fillRect(cx, ry, colW, rowH);
+
+                    // Subtle row divider
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, ry);
+                    ctx.lineTo(cx + colW, ry);
+                    ctx.stroke();
+
+                    const midY = ry + rowH / 2;
+
+                    // Q.No.
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = `800 ${Math.round(Math.min(20, rowH * 0.40))}px "JetBrains Mono", monospace`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(String(item.qNo), cx + 32, midY);
+
+                    // 5 Bubbles A-E
+                    const bStartX = cx + 78;
+                    const bStep = (colW - 144) / 4;
+                    opts.forEach((o, oi) => {
+                        const bx = bStartX + oi * bStep;
+                        const isMarked = item.user === o;
+                        const isCorrectHint = (item.status === 'wrong' && item.key === o);
+
+                        ctx.beginPath();
+                        ctx.arc(bx, midY, bubbleR, 0, Math.PI * 2);
+                        if (isMarked) {
+                            ctx.fillStyle = '#0f172a';
+                            ctx.fill();
+                            ctx.strokeStyle = '#0f172a';
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                            ctx.fillStyle = '#ffffff';
+                        } else if (isCorrectHint) {
+                            ctx.fillStyle = '#dcfce7';
+                            ctx.fill();
+                            ctx.strokeStyle = '#16a34a';
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                            ctx.fillStyle = '#166534';
+                        } else {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fill();
+                            ctx.strokeStyle = '#1d5fa3';
+                            ctx.lineWidth = 1.6;
+                            ctx.stroke();
+                            ctx.fillStyle = '#1e3a5f';
+                        }
+                        ctx.font = `700 ${Math.round(bubbleR * 1.05)}px Inter, sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(o, bx, midY + 1);
+                    });
+
+                    // KEY Badge Circle on right
+                    const kx = cx + colW - 30;
+                    const keyR = Math.min(17.5, rowH * 0.36);
+                    let kFill = '#dc2626';
+                    if (item.status === 'right') kFill = '#059669';
+                    else if (item.status === 'e') kFill = '#2563eb';
+                    else if (item.status === 'deleted') kFill = '#d97706';
+                    else if (item.status === 'blank') kFill = '#dc2626';
+
+                    ctx.beginPath();
+                    ctx.arc(kx, midY, keyR, 0, Math.PI * 2);
+                    ctx.fillStyle = kFill;
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `800 ${Math.round(keyR * 0.95)}px Inter, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(item.key === 'DEL' ? 'DEL' : (item.key || '-'), kx, midY + 1);
+                });
+
+                // Header texts
+                ctx.fillStyle = '#0c4a6e';
+                ctx.font = '800 18px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Q.No.', cx + 32, tableTop + colHdrH / 2);
+                ctx.fillText('ANSWER', cx + colW / 2 - 4, tableTop + colHdrH / 2);
+                ctx.fillText('KEY', cx + colW - 30, tableTop + colHdrH / 2);
+
+                // Header bottom line
+                ctx.strokeStyle = '#1d5fa3';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, tableTop + colHdrH);
+                ctx.lineTo(cx + colW, tableTop + colHdrH);
+                ctx.stroke();
+
+                ctx.restore();
+
+                // Outer crisp border
+                drawRoundRectCanvas(ctx, cx, tableTop, colW, colTotalH, 12);
+                ctx.strokeStyle = '#1d5fa3';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+            }
+
+            // Legend Strip (Exact reference PDF legend)
+            const legY = H - 196;
+            const legendItems = [
+                { color: '#0f172a', lbl: 'You marked' },
+                { color: '#059669', lbl: 'KEY: you were right' },
+                { color: '#dc2626', lbl: 'KEY: wrong / left blank' },
+                { color: '#2563eb', lbl: 'KEY: you marked E' },
+                { color: '#d97706', lbl: 'DEL: Question deleted' }
+            ];
+            let lx = padX + 8;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            legendItems.forEach(it => {
+                ctx.beginPath();
+                ctx.arc(lx + 11, legY, 11, 0, Math.PI * 2);
+                ctx.fillStyle = it.color;
+                ctx.fill();
+                ctx.fillStyle = '#334155';
+                ctx.font = '700 19px Inter, sans-serif';
+                ctx.fillText(it.lbl, lx + 30, legY + 1);
+                lx += ctx.measureText(it.lbl).width + 64;
+            });
+
+            // Bottom Branded Summary + Website Link + Scannable QR Strip
+            const footY = H - 160;
+            const footH = 122;
+            drawRoundRectCanvas(ctx, padX, footY, hdrW, footH, 20);
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 25px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Correct: ${r.correct}   |   Wrong: ${r.wrong}   |   Marked E: ${r.markedE}   |   Blank: ${r.blank}   |   Raw Marks: ${r.rawScore.toFixed(4)} / ${r.maxMarks}`, padX + 28, footY + 38);
+
+            ctx.fillStyle = '#fcd34d';
+            ctx.font = '800 22px "JetBrains Mono", monospace';
+            ctx.fillText('https://mharo-exam.vercel.app', padX + 28, footY + 76);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '600 16px Inter, sans-serif';
+            ctx.fillText('Mharo Exam — Rajasthan OMR & Rank Platform  •  Scan QR to check your OMR instantly', padX + 28, footY + 102);
+
+            if (qrImg) {
+                drawRoundRectCanvas(ctx, padX + hdrW - 118, footY + 11, 100, 100, 12);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.drawImage(qrImg, padX + hdrW - 112, footY + 17, 88, 88);
+            }
+
+            return canvas;
+        }
+
+        // EXACT 2-PAGE A4 VECTOR PDF GENERATOR (Page 1: Score Card & Analysis, Page 2: Full 4-Col OMR on 1 Page!)
+        async function downloadCompleteAnalysisPdf() {
+            const r = lastScoreReport;
+            if (!r) return showToast('Pehle OMR check karein!', true);
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast('PDF library load ho rahi hai — Print fallback khul raha hai...');
+                try { window.print(); } catch (e) {}
+                return;
+            }
+
+            showToast('Generating Exact 2-Page A4 PDF (Page 1: Analysis, Page 2: OMR)...');
+            try {
+                const { jsPDF } = window.jspdf;
+                const docPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+                const pw = 210;
+                const ph = 297;
+                const m = 12;
+                const cw = pw - m * 2;
+                const s = r.session;
+                const shiftStr = formatShiftFullLabel(r.exam, s.shiftKey);
+                const symSrc = getSymbolImgSrc(r.setSymbol);
+
+                // ==================== PAGE 1: ANALYSIS & SCORE CARD (EXACT 1 A4 PAGE) ====================
+                // Top Purple Banner
+                docPdf.setFillColor(76, 29, 149);
+                docPdf.roundedRect(m, 10, cw, 24, 4, 4, 'F');
+
+                docPdf.setTextColor(255, 255, 255);
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setFontSize(14);
+                docPdf.text(`${r.exam.name} - OMR Analysis & Score Card`, m + 6, 19);
+
+                docPdf.setFont('helvetica', 'normal');
+                docPdf.setFontSize(9.5);
+                docPdf.setTextColor(233, 213, 255);
+                docPdf.text(`${shiftStr}  |  ${r.resolvedSet} (Code: ${r.paperCode})`, m + 6, 26.5);
+
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setTextColor(253, 224, 71);
+                docPdf.text('mharo-exam.vercel.app', pw - m - 6, 26.5, { align: 'right' });
+
+                // Candidate Details 2-Column Info Box + Official Symbol Badge
+                let y = 39;
+                docPdf.setFillColor(248, 250, 252);
+                docPdf.setDrawColor(226, 232, 240);
+                docPdf.roundedRect(m, y, cw, 26, 3, 3, 'FD');
+
+                docPdf.setFontSize(8.5);
+                const infoLeft = [
+                    ['Candidate Name', s.name || 'QUICK OMR CHECK'],
+                    ['Category', s.category || 'General'],
+                    ['Roll Number', s.rollNo || '-']
+                ];
+                const infoRight = [
+                    ['Check Mode', r.savedToHistory ? 'Login Saved (History)' : 'Quick Check'],
+                    ['Shift', r.shiftObj?.name || 'Shift 1'],
+                    ['Paper Set & Code', `${r.resolvedSet}  |  Code: ${r.paperCode}`]
+                ];
+                infoLeft.forEach((pair, idx) => {
+                    const ry = y + 7 + idx * 7;
+                    docPdf.setFont('helvetica', 'normal'); docPdf.setTextColor(100, 116, 139);
+                    docPdf.text(pair[0] + ':', m + 5, ry);
+                    docPdf.setFont('helvetica', 'bold'); docPdf.setTextColor(15, 23, 42);
+                    docPdf.text(String(pair[1]).slice(0, 28), m + 33, ry);
+                });
+                infoRight.forEach((pair, idx) => {
+                    const ry = y + 7 + idx * 7;
+                    docPdf.setFont('helvetica', 'normal'); docPdf.setTextColor(100, 116, 139);
+                    docPdf.text(pair[0] + ':', m + 92, ry);
+                    docPdf.setFont('helvetica', 'bold'); docPdf.setTextColor(15, 23, 42);
+                    docPdf.text(String(pair[1]).slice(0, 28), m + 120, ry);
+                });
+
+                // Exact Official Symbol Box on right inside candidate box
+                if (symSrc) {
+                    docPdf.setFillColor(255, 255, 255);
+                    docPdf.setDrawColor(203, 213, 225);
+                    docPdf.roundedRect(pw - m - 22, y + 3.5, 18, 19, 2.5, 2.5, 'FD');
+                    try { docPdf.addImage(symSrc, 'PNG', pw - m - 19.5, y + 5, 13, 13); } catch (e) {}
+                    docPdf.setFontSize(6.5); docPdf.setFont('helvetica', 'bold'); docPdf.setTextColor(88, 28, 135);
+                    docPdf.text(r.paperCode, pw - m - 13, y + 21, { align: 'center' });
+                }
+
+                // RAW MARKS Hero Box (Exact reference style)
+                y = 70;
+                docPdf.setFillColor(88, 28, 135);
+                docPdf.roundedRect(m, y, cw, 28, 4, 4, 'F');
+
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setFontSize(8.5);
+                docPdf.setTextColor(216, 180, 254);
+                docPdf.text('RAW MARKS', m + 7, y + 7.5);
+
+                docPdf.setFontSize(24);
+                docPdf.setTextColor(255, 255, 255);
+                docPdf.text(r.rawScore.toFixed(4), m + 7, y + 19.5);
+
+                const scoreTextW = docPdf.getTextWidth(r.rawScore.toFixed(4));
+                docPdf.setFontSize(11);
+                docPdf.setTextColor(233, 213, 255);
+                docPdf.text(`/ ${r.maxMarks}`, m + 9 + scoreTextW, y + 19.5);
+
+                const qualPct = Number(r.exam.qualPct) || 40;
+                const qualMarks = Math.round(r.maxMarks * (qualPct / 100));
+                const isQual = r.rawScore >= qualMarks;
+                docPdf.setFillColor(255, 255, 255);
+                docPdf.roundedRect(pw - m - 66, y + 5.5, 60, 8, 4, 4, 'F');
+                docPdf.setFontSize(8);
+                docPdf.setTextColor(isQual ? 4 : 190, isQual ? 120 : 18, isQual ? 87 : 60);
+                docPdf.text(isQual ? 'Above the qualifying marks' : 'Below qualifying marks', pw - m - 36, y + 10.7, { align: 'center' });
+
+                const accPct = r.attempted > 0 ? ((r.correct / r.attempted) * 100).toFixed(1) : '0.0';
+                docPdf.setFontSize(8.5);
+                docPdf.setTextColor(254, 240, 138);
+                docPdf.text(`Accuracy: ${accPct}%   |   Qualifying (${qualPct}%): ${qualMarks} marks`, pw - m - 6, y + 21.5, { align: 'right' });
+
+                // 11-Row Striped Analysis & Calculation Table (Matching CET-2026-analysis-1141603.pdf)
+                y = 104;
+                const statRows = [
+                    ['Attempted (A-D)', String(r.attempted), [15, 23, 42]],
+                    ['Correct', String(r.correct), [5, 150, 105]],
+                    ['Wrong', String(r.wrong), [220, 38, 38]],
+                    ['Marked E (0 Penalty)', String(r.markedE), [37, 99, 235]],
+                    ['Left blank', String(r.blank), [217, 119, 6]],
+                    ['Deleted questions', String(r.deleted), [71, 85, 105]],
+                    [`Marks for correct (${r.correct} x ${r.posMark})`, `+${r.posScore.toFixed(4)}`, [5, 150, 105]],
+                    [`Negative: wrong (${r.wrong} x ${r.negWrongUnit.toFixed(4)})`, `-${r.negWrong.toFixed(4)}`, [220, 38, 38]],
+                    [`Negative: left blank (${r.blank} x ${r.negBlankUnit.toFixed(4)})`, `-${r.negBlank.toFixed(4)}`, [220, 38, 38]],
+                    ['Marks lost to negative marking', `-${r.totalLost.toFixed(4)}`, [220, 38, 38]],
+                    ['Final raw marks', r.rawScore.toFixed(4), [76, 29, 149]]
+                ];
+                const trH = 8.4;
+                docPdf.setDrawColor(196, 181, 253);
+                statRows.forEach((row, idx) => {
+                    const ry = y + idx * trH;
+                    if (idx === statRows.length - 1) {
+                        docPdf.setFillColor(243, 232, 255);
+                        docPdf.rect(m, ry, cw, trH, 'FD');
+                    } else if (idx % 2 === 0) {
+                        docPdf.setFillColor(248, 250, 252);
+                        docPdf.rect(m, ry, cw, trH, 'FD');
+                    } else {
+                        docPdf.setFillColor(255, 255, 255);
+                        docPdf.rect(m, ry, cw, trH, 'FD');
+                    }
+                    docPdf.setFont('helvetica', idx === statRows.length - 1 ? 'bold' : 'normal');
+                    docPdf.setFontSize(9.2);
+                    docPdf.setTextColor(30, 41, 59);
+                    docPdf.text(row[0], m + 5, ry + 5.7);
+
+                    docPdf.setFont('helvetica', 'bold');
+                    docPdf.setTextColor(row[2][0], row[2][1], row[2][2]);
+                    docPdf.text(row[1], pw - m - 5, ry + 5.7, { align: 'right' });
+                });
+
+                // RANK Section
+                y = y + statRows.length * trH + 7;
+                docPdf.setFillColor(250, 245, 255);
+                docPdf.setDrawColor(216, 180, 254);
+                docPdf.roundedRect(m, y, cw, 28, 3, 3, 'FD');
+
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setFontSize(9.5);
+                docPdf.setTextColor(107, 33, 168);
+                docPdf.text('LIVE RANK (MHARO EXAM CLOUD)', m + 5, y + 6.5);
+
+                docPdf.setFont('helvetica', 'normal');
+                docPdf.setFontSize(9.2);
+                docPdf.setTextColor(15, 23, 42);
+                docPdf.text(`Overall rank (all shifts, all sets):   #${r.overallRank.toLocaleString('en-IN')} of ${r.totalAll.toLocaleString('en-IN')}`, m + 5, y + 13);
+                docPdf.text(`Shift rank (${r.shiftObj?.name || 'Shift'}):   #${r.shiftRank.toLocaleString('en-IN')} of ${r.totalShift.toLocaleString('en-IN')}`, m + 5, y + 19);
+                docPdf.text(`Category rank (${s.category}):   #${r.catRank.toLocaleString('en-IN')} of ${r.totalCat.toLocaleString('en-IN')}`, m + 5, y + 25);
+
+                // Notes & Disclaimer
+                y += 33;
+                docPdf.setFont('helvetica', 'normal');
+                docPdf.setFontSize(7.6);
+                docPdf.setTextColor(100, 116, 139);
+                docPdf.text(`Qualifying marks: ${qualPct}% = ${qualMarks} (raw marks). Marking: +${r.posMark} correct, -${r.negWrongUnit} wrong, -${r.negBlankUnit} blank, 0 for Option E.`, m, y);
+                docPdf.text(`Unofficial OMR check powered by Mharo Exam. Only RSSB/RPSC publishes the final official result. Generated: ${new Date().toLocaleString('en-IN')}`, m, y + 4.5);
+
+                // Bottom Branded Website & QR Footer on Page 1
+                const f1Y = ph - 34;
+                docPdf.setFillColor(59, 7, 100);
+                docPdf.roundedRect(m, f1Y, cw, 24, 3.5, 3.5, 'F');
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setFontSize(10.5);
+                docPdf.setTextColor(253, 224, 71);
+                docPdf.text('MHARO EXAM — Rajasthan Exam & OMR Platform', m + 6, f1Y + 8);
+                docPdf.setFont('courier', 'bold');
+                docPdf.setFontSize(11);
+                docPdf.setTextColor(255, 255, 255);
+                docPdf.text('https://mharo-exam.vercel.app', m + 6, f1Y + 14.8);
+                docPdf.setFont('helvetica', 'normal');
+                docPdf.setFontSize(7.5);
+                docPdf.setTextColor(251, 207, 232);
+                docPdf.text('Scan QR code or visit link to check your OMR & Live Rank for free!', m + 6, f1Y + 20.3);
+
+                docPdf.setFillColor(255, 255, 255);
+                docPdf.roundedRect(pw - m - 23, f1Y + 2, 20, 20, 2, 2, 'F');
+                try { docPdf.addImage(MHARO_QR_PNG_DATA_URI, 'PNG', pw - m - 22, f1Y + 3, 18, 18); } catch (e) {}
+
+                // ==================== PAGE 2: FULL 4-COLUMN OMR ON EXACTLY 1 A4 PAGE ====================
+                docPdf.addPage('a4', 'portrait');
+
+                const pm = 7.5;
+                const pcw = pw - pm * 2;
+
+                // Top Title matching CET-2026-analysis-1141603.pdf Page 2
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setFontSize(10.5);
+                docPdf.setTextColor(15, 23, 42);
+                const p2Title = `Your OMR and the key  |  ${r.resolvedSet} (${r.paperCode})  |  ${shiftStr}  |  ${s.name}${s.rollNo && s.rollNo !== '—' && s.rollNo !== 'GUEST' ? ' | Roll ' + s.rollNo : ''}`;
+                docPdf.text(p2Title.slice(0, 108), pm, 11.5);
+
+                if (symSrc) {
+                    try { docPdf.addImage(symSrc, 'PNG', pw - pm - 8, 6.5, 7.5, 7.5); } catch (e) {}
+                }
+
+                docPdf.setFont('helvetica', 'normal');
+                docPdf.setFontSize(7.5);
+                docPdf.setTextColor(71, 85, 105);
+                docPdf.text('Laid out like your official OMR sheet. Solid dark circle = what you marked; KEY = correct answer (green right, red wrong or blank, blue you marked E).', pm, 16.5);
+
+                // 4-Column Crisp Blue Table — mathematically guaranteed to fit on Page 2!
+                const rows = r.rows || [];
+                const numCols = 4;
+                const perCol = Math.ceil(rows.length / numCols);
+                const colGap = 2.6;
+                const colW = (pcw - colGap * (numCols - 1)) / numCols;
+                const tblTop = 20;
+                const tblHdrH = 5.8;
+                const availTblH = 240; // Leaves 37mm cleanly for Legend + Summary + QR Footer
+                const rowH = Math.min(7.7, (availTblH - tblHdrH) / Math.max(1, perCol));
+                const bRad = Math.min(2.15, rowH * 0.34);
+                const kRad = Math.min(2.25, rowH * 0.36);
+                const opts = ['A', 'B', 'C', 'D', 'E'];
+
+                for (let col = 0; col < numCols; col++) {
+                    const slice = rows.slice(col * perCol, (col + 1) * perCol);
+                    if (!slice.length) continue;
+                    const cx = pm + col * (colW + colGap);
+                    const totalColH = tblHdrH + slice.length * rowH;
+
+                    // Header row fill
+                    docPdf.setFillColor(232, 241, 250);
+                    docPdf.rect(cx, tblTop, colW, tblHdrH, 'F');
+
+                    docPdf.setFont('helvetica', 'bold');
+                    docPdf.setFontSize(6.8);
+                    docPdf.setTextColor(12, 74, 110);
+                    docPdf.text('Q.No.', cx + 4.3, tblTop + 4, { align: 'center' });
+                    docPdf.text('ANSWER', cx + colW / 2 - 0.5, tblTop + 4, { align: 'center' });
+                    docPdf.text('KEY', cx + colW - 4.3, tblTop + 4, { align: 'center' });
+
+                    slice.forEach((item, idx) => {
+                        const ry = tblTop + tblHdrH + idx * rowH;
+                        if (idx % 2 === 1) {
+                            docPdf.setFillColor(220, 233, 245);
+                            docPdf.rect(cx, ry, colW, rowH, 'F');
+                        }
+                        const midY = ry + rowH / 2;
+
+                        // Q.No.
+                        docPdf.setFont('helvetica', 'bold');
+                        docPdf.setFontSize(Math.min(7.2, rowH * 1.05));
+                        docPdf.setTextColor(15, 23, 42);
+                        docPdf.text(String(item.qNo), cx + 4.3, midY + 0.9, { align: 'center' });
+
+                        // 5 Bubbles A-E
+                        const bStart = cx + 10.6;
+                        const bStep = (colW - 19.8) / 4;
+                        opts.forEach((o, oi) => {
+                            const bx = bStart + oi * bStep;
+                            const isMarked = item.user === o;
+                            const isCorrectHint = (item.status === 'wrong' && item.key === o);
+                            if (isMarked) {
+                                docPdf.setFillColor(15, 23, 42);
+                                docPdf.setDrawColor(15, 23, 42);
+                                docPdf.setLineWidth(0.25);
+                                docPdf.circle(bx, midY, bRad, 'FD');
+                                docPdf.setTextColor(255, 255, 255);
+                            } else if (isCorrectHint) {
+                                docPdf.setFillColor(220, 252, 231);
+                                docPdf.setDrawColor(22, 163, 74);
+                                docPdf.setLineWidth(0.3);
+                                docPdf.circle(bx, midY, bRad, 'FD');
+                                docPdf.setTextColor(22, 101, 52);
+                            } else {
+                                docPdf.setFillColor(255, 255, 255);
+                                docPdf.setDrawColor(29, 95, 163);
+                                docPdf.setLineWidth(0.22);
+                                docPdf.circle(bx, midY, bRad, 'FD');
+                                docPdf.setTextColor(30, 58, 95);
+                            }
+                            docPdf.setFont('helvetica', isMarked ? 'bold' : 'normal');
+                            docPdf.setFontSize(Math.min(5.8, bRad * 2.8));
+                            docPdf.text(o, bx, midY + 0.75, { align: 'center' });
+                        });
+
+                        // Right KEY Badge
+                        const kx = cx + colW - 4.3;
+                        if (item.status === 'right') docPdf.setFillColor(5, 150, 105);
+                        else if (item.status === 'e') docPdf.setFillColor(37, 99, 235);
+                        else if (item.status === 'deleted') docPdf.setFillColor(217, 119, 6);
+                        else docPdf.setFillColor(220, 38, 38);
+
+                        docPdf.circle(kx, midY, kRad, 'F');
+                        docPdf.setFont('helvetica', 'bold');
+                        docPdf.setFontSize(item.key === 'DEL' ? 4.4 : Math.min(6.0, kRad * 2.7));
+                        docPdf.setTextColor(255, 255, 255);
+                        docPdf.text(item.key === 'DEL' ? 'DEL' : (item.key || '-'), kx, midY + 0.8, { align: 'center' });
+                    });
+
+                    // Column outer blue border + header bottom border
+                    docPdf.setDrawColor(29, 95, 163);
+                    docPdf.setLineWidth(0.35);
+                    docPdf.rect(cx, tblTop, colW, totalColH, 'S');
+                    docPdf.line(cx, tblTop + tblHdrH, cx + colW, tblTop + tblHdrH);
+                }
+
+                // Bottom Legend Row
+                const legY = ph - 29;
+                const legs = [
+                    [[15, 23, 42], 'You marked'],
+                    [[5, 150, 105], 'KEY: you were right'],
+                    [[220, 38, 38], 'KEY: wrong / left blank'],
+                    [[37, 99, 235], 'KEY: you marked E'],
+                    [[217, 119, 6], 'DEL: Question deleted']
+                ];
+                let lx = pm + 2;
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setFontSize(7.2);
+                legs.forEach(([rgb, lbl]) => {
+                    docPdf.setFillColor(rgb[0], rgb[1], rgb[2]);
+                    docPdf.circle(lx, legY - 0.8, 1.8, 'F');
+                    docPdf.setTextColor(51, 65, 85);
+                    docPdf.text(lbl, lx + 3.2, legY);
+                    lx += docPdf.getTextWidth(lbl) + 9.5;
+                });
+
+                // Bottom Summary + Website Link + QR Code Bar on Page 2
+                const f2Y = ph - 24;
+                docPdf.setFillColor(15, 23, 42);
+                docPdf.roundedRect(pm, f2Y, pcw, 17, 2.5, 2.5, 'F');
+
+                docPdf.setFont('helvetica', 'bold');
+                docPdf.setFontSize(8.8);
+                docPdf.setTextColor(255, 255, 255);
+                docPdf.text(`Correct: ${r.correct}   |   Wrong: ${r.wrong}   |   E: ${r.markedE}   |   Blank: ${r.blank}   |   Raw marks: ${r.rawScore.toFixed(4)} / ${r.maxMarks}`, pm + 4, f2Y + 6.5);
+
+                docPdf.setFont('courier', 'bold');
+                docPdf.setFontSize(8.5);
+                docPdf.setTextColor(253, 224, 71);
+                docPdf.text('https://mharo-exam.vercel.app   (Mharo Exam - Free OMR & Rank Check)', pm + 4, f2Y + 12.8);
+
+                docPdf.setFillColor(255, 255, 255);
+                docPdf.roundedRect(pw - pm - 15.5, f2Y + 1.2, 14.5, 14.5, 1.5, 1.5, 'F');
+                try { docPdf.addImage(MHARO_QR_PNG_DATA_URI, 'PNG', pw - pm - 14.8, f2Y + 1.9, 13.1, 13.1); } catch (e) {}
+
+                const safeRoll = (s.rollNo && s.rollNo !== '—' && s.rollNo !== 'GUEST') ? s.rollNo : r.paperCode;
+                const fname = `MharoExam_Analysis_${safeRoll}_${r.resolvedSet.replace(/\s+/g, '')}.pdf`;
+                docPdf.save(fname);
+                showToast('2-Page A4 PDF (Page 1: Analysis, Page 2: OMR) Download ho gaya!');
+            } catch (err) {
+                console.error('PDF generation error:', err);
+                showToast('PDF Error: ' + (err.message || 'Dobara try karein'), true);
+            }
+        }
+
+        function printScoreCardSafe() {
+            downloadCompleteAnalysisPdf();
         }
 
         async function downloadScoreCardPng() {
@@ -2429,51 +3288,15 @@
         }
 
         async function exportOmrHtml2Canvas(mode) {
-            const el = document.getElementById('omrCaptureArea');
-            if (!el || typeof html2canvas === 'undefined') {
-                return showToast('Export library abhi load ho rahi hai!', true);
-            }
-            showToast('Generating Full 4-Column HD OMR Image...');
-            const prevZoom = currentOmrZoom;
-            resetOmrZoom();
-
+            const r = lastScoreReport;
+            if (!r) return showToast('Pehle OMR check karein!', true);
+            showToast('Generating Crisp HD OMR Sheet...');
             try {
                 if (document.fonts && document.fonts.ready) {
                     await document.fonts.ready;
                 }
-                const fullWidth = Math.max(el.scrollWidth, 840);
-                const canvas = await html2canvas(el, {
-                    scale: 1.8,
-                    backgroundColor: '#ffffff',
-                    useCORS: true,
-                    logging: false,
-                    width: fullWidth,
-                    windowWidth: fullWidth + 40,
-                    scrollX: 0,
-                    scrollY: 0,
-                    onclone: (clonedDoc) => {
-                        const outer = clonedDoc.getElementById('omrScrollOuter');
-                        const area = clonedDoc.getElementById('omrCaptureArea');
-                        const zoomBox = clonedDoc.getElementById('omrZoomContainer');
-                        if (outer) {
-                            outer.style.overflow = 'visible';
-                            outer.style.width = fullWidth + 'px';
-                        }
-                        if (area) {
-                            area.style.width = fullWidth + 'px';
-                            area.style.minWidth = fullWidth + 'px';
-                            area.style.overflow = 'visible';
-                        }
-                        if (zoomBox) {
-                            zoomBox.style.transform = 'scale(1)';
-                            zoomBox.style.width = '100%';
-                        }
-                    }
-                });
-
-                if (prevZoom !== 1.0) adjustOmrZoom(prevZoom - 1.0);
-
-                const fname = `MharoExam_OMR_${lastScoreReport?.paperCode || 'Sheet'}.png`;
+                const canvas = await renderOmrSheetToCanvas(r);
+                const fname = `MharoExam_OMR_${r.paperCode || 'Sheet'}_${r.resolvedSet.replace(/\s+/g, '')}.png`;
                 canvas.toBlob(async (blob) => {
                     if (!blob) return showToast('OMR PNG banane mein error aaya!', true);
                     if (mode === 'share' && navigator.share && navigator.canShare) {
@@ -2492,11 +3315,10 @@
                         }
                     }
                     triggerBlobDownload(blob, fname);
-                    showToast(mode === 'share' ? 'OMR Image Download ho gayi — ab WhatsApp par share karein!' : 'HD OMR PNG Download ho gayi!');
+                    showToast(mode === 'share' ? 'HD OMR Image Download ho gayi — ab WhatsApp par share karein!' : 'HD OMR PNG Download ho gayi!');
                 }, 'image/png');
             } catch (err) {
-                if (prevZoom !== 1.0) adjustOmrZoom(prevZoom - 1.0);
-                console.error('OMR PNG error:', err);
+                console.error('OMR Canvas Export error:', err);
                 showToast('OMR Export error: ' + (err.message || 'Dobara try karein'), true);
             }
         }
@@ -2528,7 +3350,7 @@
                     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div>
                             <b class="text-slate-900 text-sm block">${item.examName || item.examId}</b>
-                            <span class="text-slate-600 font-semibold">${item.shiftId} • ${item.setCode} (Code: ${item.paperCode} ${item.setSymbol || ''}) • Right: ${item.correct}, Wrong: ${item.wrong}</span>
+                            <span class="text-slate-600 font-semibold">${item.shiftId} • ${item.setCode} (Code: ${item.paperCode} ${renderSymbolHtml(item.setSymbol || '', 'w-4 h-4')}) • Right: ${item.correct}, Wrong: ${item.wrong}</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="font-mono font-extrabold text-sm bg-purple-100 text-purple-900 px-3 py-1 rounded-xl">${Number(item.rawMarks || 0).toFixed(2)} / ${item.maxMarks}</span>
@@ -2691,7 +3513,7 @@
             copyTextFallback(snippet, 'Firestore Rule snippet copied!');
         }
 
-        // ==================== VISUAL SYMBOL PICKER & SAFE CET 10+2 SYNC ====================
+        // ==================== VISUAL SYMBOL PICKER (72 OFFICIAL IMAGES + CUSTOM UPLOAD) ====================
         function renderSymbolPickerCategories() {
             const container = document.getElementById('cmsSymbolCategoriesContainer');
             if (!container) return;
@@ -2700,16 +3522,47 @@
                     <div class="text-[10px] font-extrabold text-purple-800 mb-1.5">${cat.title}</div>
                     <div class="flex flex-wrap gap-1.5">
                         ${cat.symbols.map(sym => `
-                            <button type="button" onclick="pickSymbolFromGrid('${sym}')" class="w-9 h-9 rounded-lg border border-slate-300 hover:border-purple-600 hover:bg-purple-50 text-lg font-bold flex items-center justify-center transition bg-slate-50">${sym}</button>
+                            <button type="button" onclick="pickSymbolFromGrid('${sym}')" class="w-10 h-10 rounded-lg border border-slate-300 hover:border-purple-600 hover:bg-purple-50 text-lg font-bold flex items-center justify-center transition bg-white p-1">${renderSymbolHtml(sym, 'w-7 h-7')}</button>
                         `).join('')}
                     </div>
                 </div>
             `).join('');
         }
 
+        function updateCmsSymbolPreview() {
+            const val = document.getElementById('cmsSetSymbolInput').value.trim();
+            const box = document.getElementById('cmsSetSymbolPreviewBox');
+            if (box) box.innerHTML = renderSymbolHtml(val || '⇨', 'w-8 h-8');
+        }
+
         function pickSymbolFromGrid(sym) {
             document.getElementById('cmsSetSymbolInput').value = sym;
-            showToast(`Symbol चुना गया: ${sym}`);
+            updateCmsSymbolPreview();
+            showToast('Exact Official Symbol चुना गया!');
+        }
+
+        function uploadCustomSymbolImage(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    c.width = 40; c.height = 40;
+                    const cx = c.getContext('2d');
+                    const ratio = Math.min(34 / img.width, 34 / img.height);
+                    const nw = img.width * ratio, nh = img.height * ratio;
+                    cx.drawImage(img, (40 - nw) / 2, (40 - nh) / 2, nw, nh);
+                    const dataUrl = c.toDataURL('image/png');
+                    document.getElementById('cmsSetSymbolInput').value = dataUrl;
+                    updateCmsSymbolPreview();
+                    showToast('Custom Symbol Image लोड हो गया — अब Save दबाएं!');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
         }
 
         function toggleSymbolPickerDrawer() {
@@ -3100,8 +3953,9 @@
                 const saved = hasSavedAnswerKey(ex, curShiftKey, s);
                 if (saved) savedCount++;
                 const isSelected = s === curSet;
-                chipsHtml += `<button type="button" onclick="jumpToCmsSet('${s}')" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${isSelected ? 'bg-purple-800 text-white border-purple-900 shadow-sm' : (saved ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50')}">${saved ? '✅' : '⚪'} ${s} <span class="font-mono opacity-80">${m.code}</span> ${m.symbol}</button>`;
-                return `<option value="${s}" ${isSelected ? 'selected' : ''}>${saved ? '✅' : '⚪'} ${s} (${m.code} ${m.symbol})</option>`;
+                const symChipHtml = renderSymbolHtml(m.symbol, 'w-4 h-4 bg-white rounded p-0.5');
+                chipsHtml += `<button type="button" onclick="jumpToCmsSet('${s}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold transition ${isSelected ? 'bg-purple-800 text-white border-purple-900 shadow-sm' : (saved ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-purple-50')}">${saved ? '✅' : '⚪'} ${s} <span class="font-mono opacity-80">${m.code}</span> ${symChipHtml}</button>`;
+                return `<option value="${s}" ${isSelected ? 'selected' : ''}>${saved ? '✅' : '⚪'} ${s} (${m.code} ${getSymbolPlainText(m.symbol)})</option>`;
             }).join('');
 
             document.getElementById('cmsSavedCountChip').textContent = `${savedCount} / ${numSets} Saved`;
@@ -3116,6 +3970,7 @@
 
             document.getElementById('cmsPaperCodeInput').value = meta.code;
             document.getElementById('cmsSetSymbolInput').value = meta.symbol;
+            updateCmsSymbolPreview();
 
             const savedArr = getSavedAnswerArray(ex, curShiftKey, setName);
             const totalQ = Number(ex.totalQuestions) || 120;
@@ -3256,7 +4111,7 @@
                     <div class="p-2.5 flex items-center justify-between gap-2 text-[11px]">
                         <div>
                             <span class="font-extrabold text-purple-800 mr-1">#${idx + 1}</span>
-                            <b>${s.name}</b> (${s.email}) • ${s.examName} • ${s.shiftId} (${s.setCode}/${s.paperCode} ${s.setSymbol || ''})
+                            <b>${s.name}</b> (${s.email}) • ${s.examName} • ${s.shiftId} (${s.setCode}/${s.paperCode} ${renderSymbolHtml(s.setSymbol || '', 'w-4 h-4')})
                         </div>
                         <span class="font-mono font-extrabold text-emerald-700 shrink-0">${Number(s.rawMarks || 0).toFixed(2)}</span>
                     </div>
@@ -3271,15 +4126,16 @@
             populateQuickSetDropdown, populateLoginSetDropdown,
             handleStudentEmailAuth, handleOwnerAdminLogin, handleFirebaseLogout,
             startQuickOmrSession, startLoggedInOmrSession, resetToHome,
+            updateHomeSymbolPreview, openVisualSetPicker, pickVisualModalSet,
             openSetSelectorModal, populateModalSetDropdown, closeSetSelectorModal, applyModalShiftAndSet,
-            triggerPwaInstall, resumeSavedOmrDraft, discardSavedOmrDraft,
+            triggerPwaInstall, closePwaInstallModal, resumeSavedOmrDraft, discardSavedOmrDraft,
             tapEntryBubble, jumpToNextBlankQuestion, fillRemainingWithE, clearAllOMR, editOmrAnswers,
             calculateAndShowScoreCard, adjustOmrZoom, resetOmrZoom,
-            copyScoreCardSummary, shareScoreCardSummary, printScoreCardSafe, downloadScoreCardPng, exportOmrHtml2Canvas,
+            copyScoreCardSummary, shareScoreCardSummary, downloadCompleteAnalysisPdf, printScoreCardSafe, downloadScoreCardPng, exportOmrHtml2Canvas,
             loadUserExamHistory, deleteHistoryItem, renderShiftAnalytics,
             openAdminCms, closeAdminCms, switchCmsTab, jumpToCmsSet,
             loadOwnerDashboard, copyAnalyticsRuleSnippet, syncOfficialCet102SymbolsSafely,
-            pickSymbolFromGrid, toggleSymbolPickerDrawer, applyCodeToAllSetsInShift, applyCetGraduationPreset,
+            pickSymbolFromGrid, updateCmsSymbolPreview, uploadCustomSymbolImage, toggleSymbolPickerDrawer, applyCodeToAllSetsInShift, applyCetGraduationPreset,
             updateTempShift, addFullDayTwoShifts, addShiftEditorRow, removeShiftEditorRow, resetExamEditorForm,
             saveExamFromCms, editExamInCms, toggleExamActive, deleteExamFromCms,
             onCmsKeySelectionChange, onCmsTextareaLiveEdit, setSingleQuestionKey,
