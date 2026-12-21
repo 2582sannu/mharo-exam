@@ -459,7 +459,7 @@
                         </div>
                     </div>
 
-                    <div id="omrEntryBlocksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                    <div id="omrEntryBlocksGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-start"></div>
                 </div>
 
                 <button type="button" id="btnBottomSubmitOmr" onclick="calculateAndShowScoreCard()" class="w-full bg-gradient-to-r from-[#4c1d95] via-[#6d28d9] to-[#be185d] text-white font-extrabold py-4 px-6 rounded-2xl shadow-xl text-base flex items-center justify-center gap-2">
@@ -702,6 +702,15 @@
                         </div>
                     </div>
 
+                    <!-- QUICK QUESTION FILTER BAR (All / Wrong / Blank / Marked E / Correct) -->
+                    <div id="omrQuickFilterBar" class="flex flex-wrap items-center gap-1.5 no-print">
+                        <button type="button" id="fltBtn_all" onclick="setOmrFilter('all')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-purple-800 text-white shadow-xs transition">All (<span id="fltCnt_all">0</span>)</button>
+                        <button type="button" id="fltBtn_wrong" onclick="setOmrFilter('wrong')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">Wrong (<span id="fltCnt_wrong">0</span>)</button>
+                        <button type="button" id="fltBtn_blank" onclick="setOmrFilter('blank')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">Blank (<span id="fltCnt_blank">0</span>)</button>
+                        <button type="button" id="fltBtn_e" onclick="setOmrFilter('e')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">Marked E (<span id="fltCnt_e">0</span>)</button>
+                        <button type="button" id="fltBtn_right" onclick="setOmrFilter('right')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">Correct (<span id="fltCnt_right">0</span>)</button>
+                    </div>
+
                     <div id="omrScrollOuter" class="overflow-x-auto pb-2">
                         <div id="omrCaptureArea" class="bg-white p-3 rounded-2xl min-w-[780px] sm:min-w-full space-y-2.5">
                             <!-- Branded Header inside OMR Export PNG -->
@@ -781,7 +790,7 @@
                     <select id="analyticsExamPicker" onchange="renderShiftAnalytics()" class="text-xs font-extrabold bg-purple-50 text-purple-900 border border-purple-200 px-3 py-2 rounded-xl outline-none"></select>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2.5 mb-5 text-center">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5 text-center">
                     <div class="bg-purple-50 border border-purple-100 rounded-2xl p-3">
                         <span class="text-[10px] font-extrabold text-purple-700 uppercase block">Saved Sheets</span>
                         <b id="statTotalSheets" class="text-lg sm:text-2xl font-extrabold text-purple-950">0</b>
@@ -790,13 +799,24 @@
                         <span class="text-[10px] font-extrabold text-emerald-700 uppercase block">Overall Avg</span>
                         <b id="statAvgScore" class="text-lg sm:text-2xl font-extrabold text-emerald-900">0.0</b>
                     </div>
+                    <div class="bg-sky-50 border border-sky-100 rounded-2xl p-3">
+                        <span class="text-[10px] font-extrabold text-sky-700 uppercase block">Highest Score</span>
+                        <b id="statHighestScore" class="text-lg sm:text-2xl font-extrabold text-sky-900">0.0</b>
+                    </div>
                     <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3">
                         <span class="text-[10px] font-extrabold text-amber-700 uppercase block">Hardest Shift</span>
-                        <b id="statHardestShift" class="text-lg sm:text-2xl font-extrabold text-amber-900">—</b>
+                        <b id="statHardestShift" class="text-xs sm:text-sm font-extrabold text-amber-900 block mt-1 truncate">—</b>
                     </div>
                 </div>
 
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-900 mb-2.5">Shift-Wise Score & Difficulty Comparison</h3>
                 <div id="shiftAnalyticsList" class="space-y-2.5"></div>
+
+                <!-- Score Distribution Slabs -->
+                <div class="mt-5 pt-4 border-t border-slate-100 space-y-2.5">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-purple-900">Score Distribution (All Shifts)</h3>
+                    <div id="scoreDistBars" class="space-y-2"></div>
+                </div>
             </section>
         </div>
 
@@ -823,6 +843,65 @@
                     <div id="modalVisualSetGrid" class="grid grid-cols-3 gap-2"></div>
                 </div>
                 <select id="modalSetDropdown" class="hidden"></select>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GUARANTEED DOWNLOAD & PREVIEW MODAL (PNG / PDF) ==================== -->
+    <div id="exportReadyModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-purple-200 space-y-3.5 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="expModalIconBox" class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-file-circle-check text-base"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="expModalTitle" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">File Ready!</h3>
+                        <p id="expModalSubtitle" class="text-[11px] text-slate-500 truncate">Tap below to save or share</p>
+                    </div>
+                </div>
+                <button onclick="closeExportReadyModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Live Preview Area (Image preview for PNG, crisp card for PDF) -->
+            <div class="overflow-y-auto flex-1 space-y-2.5">
+                <div id="expImgPreviewWrap" class="hidden bg-slate-100 border border-slate-200 rounded-2xl p-2 text-center">
+                    <img id="expPreviewImg" src="" alt="Generated Preview" class="max-h-64 mx-auto rounded-xl shadow-sm object-contain bg-white">
+                    <p class="text-[10.5px] font-bold text-slate-600 mt-2">
+                        <i class="fa-solid fa-hand-pointer text-purple-700 mr-1"></i>Direct download na ho, to upar photo par <b>Long-Press → Download image</b> karein ya <b>Share / Save</b> dabayein.
+                    </p>
+                </div>
+
+                <div id="expPdfPreviewWrap" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-center space-y-1.5">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center mx-auto shadow">
+                        <i class="fa-solid fa-file-pdf text-xl"></i>
+                    </div>
+                    <b id="expPdfNameDisplay" class="text-xs font-extrabold text-slate-900 block break-all">MharoExam_Analysis.pdf</b>
+                    <p class="text-[11px] font-semibold text-rose-900">Page 1: Complete Score Card & Analysis • Page 2: Full 4-Column OMR</p>
+                    <p class="text-[10px] text-slate-600">Agar phone ke in-app browser mein direct download block ho, to <b>Share / Save to Files</b> ya <b>Open in Browser</b> button dabayein.</p>
+                </div>
+            </div>
+
+            <!-- Direct Synchronous Action Buttons (Fresh User Tap = Never Blocked!) -->
+            <div class="space-y-2 shrink-0">
+                <a id="expDirectDownloadLink" href="#" download="" class="w-full bg-gradient-to-r from-[#4c1d95] to-[#be185d] hover:opacity-95 text-white font-extrabold py-3 px-4 rounded-xl text-xs sm:text-sm shadow flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-download"></i>
+                    <span id="expDownloadBtnText">Download Now</span>
+                </a>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="shareCurrentExportFile()" class="bg-[#16a34a] hover:bg-[#15803d] text-white font-extrabold py-2.5 px-3 rounded-xl text-xs shadow flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-share-nodes"></i>
+                        <span>Share / Save</span>
+                    </button>
+                    <a id="expOpenNewTabLink" href="#" target="_blank" rel="noopener" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        <span>Open / View</span>
+                    </a>
+                </div>
+                <button type="button" id="expPrintFallbackBtn" onclick="window.print()" class="hidden w-full bg-white hover:bg-slate-50 text-purple-800 border border-purple-200 font-extrabold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Browser Print / Save as PDF</span>
+                </button>
             </div>
         </div>
     </div>
@@ -1138,10 +1217,13 @@
                         <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <label class="font-extrabold text-slate-800">Official Answer Key (A,B,C,D या DEL)</label>
-                                <div class="flex items-center gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     <span id="cmsKeyLenIndicator" class="font-mono font-extrabold text-purple-800 bg-purple-50 px-2.5 py-0.5 rounded-lg">0 / 120</span>
+                                    <button type="button" onclick="smartCleanCmsKeyTextarea()" title="1.A 2.B ya koi bhi numbered list ko clean A,B,C,D mein badlein" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-extrabold px-2.5 py-1 rounded-lg text-[11px] transition">
+                                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Smart Clean
+                                    </button>
                                     <button type="button" onclick="clearCurrentSetAnswerKey()" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold px-2.5 py-1 rounded-lg text-[11px] transition">
-                                        <i class="fa-solid fa-eraser mr-1"></i> Clear / Reset Key
+                                        <i class="fa-solid fa-eraser mr-1"></i> Clear / Reset
                                     </button>
                                 </div>
                             </div>
@@ -1597,18 +1679,93 @@
             document.body.removeChild(ta);
         }
 
-        function triggerBlobDownload(blob, filename) {
-            const url = URL.createObjectURL(blob);
+        let activeExportState = null;
+
+        function triggerBlobDownload(blob, filename, existingUrl = null) {
+            const url = existingUrl || URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.style.display = 'none';
             a.href = url;
             a.download = filename;
+            a.rel = 'noopener';
             document.body.appendChild(a);
-            a.click();
+            try {
+                a.click();
+            } catch (e) {
+                a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+            }
             setTimeout(() => {
                 if (a.parentNode) a.parentNode.removeChild(a);
-                URL.revokeObjectURL(url);
-            }, 2500);
+                if (!existingUrl) URL.revokeObjectURL(url);
+            }, 60000);
+            return url;
+        }
+
+        function openExportReadyModal({ blob, filename, mimeType, title, isPdf = false, dataUrl = '' }) {
+            // Revoke previous blob URL only when creating a new export
+            if (activeExportState && activeExportState.blobUrl) {
+                try { URL.revokeObjectURL(activeExportState.blobUrl); } catch (e) {}
+            }
+            const blobUrl = URL.createObjectURL(blob);
+            const sizeKb = Math.max(1, Math.round(blob.size / 1024));
+            activeExportState = { blob, blobUrl, filename, mimeType, isPdf, dataUrl };
+
+            document.getElementById('expModalTitle').textContent = title;
+            document.getElementById('expModalSubtitle').textContent = `${filename} • ${sizeKb} KB`;
+
+            const dlLink = document.getElementById('expDirectDownloadLink');
+            dlLink.href = isPdf ? blobUrl : (dataUrl || blobUrl);
+            dlLink.download = filename;
+            document.getElementById('expDownloadBtnText').textContent = isPdf ? `Download PDF (${sizeKb} KB)` : `Download HD PNG (${sizeKb} KB)`;
+
+            const openLink = document.getElementById('expOpenNewTabLink');
+            openLink.href = blobUrl;
+
+            const imgWrap = document.getElementById('expImgPreviewWrap');
+            const pdfWrap = document.getElementById('expPdfPreviewWrap');
+            const printBtn = document.getElementById('expPrintFallbackBtn');
+
+            if (isPdf) {
+                imgWrap.classList.add('hidden');
+                pdfWrap.classList.remove('hidden');
+                printBtn.classList.remove('hidden');
+                document.getElementById('expPdfNameDisplay').textContent = `${filename} (${sizeKb} KB)`;
+            } else {
+                pdfWrap.classList.add('hidden');
+                printBtn.classList.add('hidden');
+                imgWrap.classList.remove('hidden');
+                document.getElementById('expPreviewImg').src = dataUrl || blobUrl;
+            }
+
+            document.getElementById('exportReadyModal').classList.remove('hidden');
+
+            // Also attempt automatic download immediately (if browser allows it)
+            triggerBlobDownload(blob, filename, blobUrl);
+        }
+
+        function closeExportReadyModal() {
+            document.getElementById('exportReadyModal').classList.add('hidden');
+        }
+
+        async function shareCurrentExportFile() {
+            if (!activeExportState || !activeExportState.blob) return;
+            const { blob, filename, mimeType, blobUrl } = activeExportState;
+            const file = new File([blob], filename, { type: mimeType });
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({
+                        files: [file],
+                        title: 'म्हारो एग्जाम (Mharo Exam)',
+                        text: 'Apna OMR & Score Card check karein: https://mharo-exam.vercel.app'
+                    });
+                    return;
+                } catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                }
+            }
+            // Fallback: trigger fresh synchronous download
+            triggerBlobDownload(blob, filename, blobUrl);
+            showToast('Direct Download trigger kiya gaya — ya Open/View tap karein!');
         }
 
         function formatDisplayDate(iso) {
@@ -2148,12 +2305,14 @@
         }
 
         // ==================== OMR BUBBLE ENTRY GRID & JUMP TO BLANK ====================
+        // Column-wise continuous numbering: Mobile = 1..120 continuously; Desktop = Col 1 (1-40), Col 2 (41-80), Col 3 (81-120)
         function renderOmrEntryGrid() {
             const container = document.getElementById('omrEntryBlocksGrid');
             const totalQ = Number(activeExam.totalQuestions);
             const opts = ['A', 'B', 'C', 'D', 'E'];
-            let html = '';
 
+            // Build 5-question blocks first
+            const blocks = [];
             for (let start = 1; start <= totalQ; start += 5) {
                 const end = Math.min(start + 4, totalQ);
                 let rowsHtml = '';
@@ -2172,10 +2331,20 @@
                         </div>
                     </div>`;
                 }
-                html += `<div class="bg-white/90 rounded-2xl border border-pink-300/80 overflow-hidden divide-y divide-pink-100 shadow-2xs">${rowsHtml}</div>`;
+                blocks.push(`<div class="bg-white/90 rounded-2xl border border-pink-300/80 overflow-hidden divide-y divide-pink-100 shadow-2xs">${rowsHtml}</div>`);
             }
 
-            container.innerHTML = html;
+            // Group blocks into 3 vertical columns so numbering is ALWAYS continuous top-to-bottom on both Desktop & Mobile!
+            const numCols = 3;
+            const blocksPerCol = Math.ceil(blocks.length / numCols);
+            let colsHtml = '';
+            for (let c = 0; c < numCols; c++) {
+                const colSlice = blocks.slice(c * blocksPerCol, (c + 1) * blocksPerCol);
+                if (!colSlice.length) continue;
+                colsHtml += `<div class="space-y-3">${colSlice.join('')}</div>`;
+            }
+
+            container.innerHTML = colsHtml;
             updateOmrLiveCounters();
         }
 
@@ -2408,7 +2577,7 @@
             };
 
             populateScoreCardView();
-            renderHighPrecisionFourColOmr(rows);
+            setOmrFilter('all');
             resetOmrZoom();
 
             clearSavedOmrDraft(true);
@@ -2494,14 +2663,56 @@
             document.getElementById('sumRaw').textContent = `${r.rawScore.toFixed(4)} / ${r.maxMarks}`;
         }
 
-        function renderHighPrecisionFourColOmr(rows) {
+        let activeOmrFilter = 'all';
+
+        function updateOmrFilterCounts(r) {
+            if (!r) return;
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setTxt('fltCnt_all', r.totalQ);
+            setTxt('fltCnt_wrong', r.wrong);
+            setTxt('fltCnt_blank', r.blank);
+            setTxt('fltCnt_e', r.markedE);
+            setTxt('fltCnt_right', r.correct);
+        }
+
+        function setOmrFilter(filterType) {
+            activeOmrFilter = filterType;
+            const styles = {
+                all:   { on: 'bg-purple-800 text-white shadow-xs', off: 'bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100' },
+                wrong: { on: 'bg-rose-600 text-white shadow-xs',   off: 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100' },
+                blank: { on: 'bg-amber-600 text-white shadow-xs',  off: 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100' },
+                e:     { on: 'bg-blue-600 text-white shadow-xs',   off: 'bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100' },
+                right: { on: 'bg-emerald-600 text-white shadow-xs',off: 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' }
+            };
+            Object.keys(styles).forEach(k => {
+                const btn = document.getElementById(`fltBtn_${k}`);
+                if (btn) btn.className = `px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${k === filterType ? styles[k].on : styles[k].off}`;
+            });
+            if (lastScoreReport && lastScoreReport.rows) {
+                renderHighPrecisionFourColOmr(lastScoreReport.rows, filterType);
+            }
+        }
+
+        function renderHighPrecisionFourColOmr(rows, filterType = 'all') {
+            if (lastScoreReport) updateOmrFilterCounts(lastScoreReport);
             const container = document.getElementById('fourColumnOmrComparison');
-            const perCol = Math.ceil(rows.length / 4);
+            const filtered = filterType === 'all' ? rows : rows.filter(r => r.status === filterType);
+
+            if (!filtered.length) {
+                container.className = 'grid grid-cols-1';
+                container.innerHTML = `<div class="p-6 text-center text-xs font-extrabold text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">इस कैटेगरी (${filterType.toUpperCase()}) में कोई प्रश्न नहीं है।</div>`;
+                return;
+            }
+
+            const cols = filterType === 'all' ? 4 : Math.min(4, Math.max(1, Math.ceil(filtered.length / 8)));
+            container.className = `grid gap-2 ${cols === 1 ? 'grid-cols-1 max-w-sm' : cols === 2 ? 'grid-cols-2' : cols === 3 ? 'grid-cols-3' : 'grid-cols-4'}`;
+
+            const perCol = Math.ceil(filtered.length / cols);
             const opts = ['A', 'B', 'C', 'D', 'E'];
             let html = '';
 
-            for (let col = 0; col < 4; col++) {
-                const slice = rows.slice(col * perCol, (col + 1) * perCol);
+            for (let col = 0; col < cols; col++) {
+                const slice = filtered.slice(col * perCol, (col + 1) * perCol);
                 if (!slice.length) continue;
 
                 html += `
@@ -3235,8 +3446,15 @@
 
                 const safeRoll = (s.rollNo && s.rollNo !== '—' && s.rollNo !== 'GUEST') ? s.rollNo : r.paperCode;
                 const fname = `MharoExam_Analysis_${safeRoll}_${r.resolvedSet.replace(/\s+/g, '')}.pdf`;
-                docPdf.save(fname);
-                showToast('2-Page A4 PDF (Page 1: Analysis, Page 2: OMR) Download ho gaya!');
+                const pdfBlob = docPdf.output('blob');
+                openExportReadyModal({
+                    blob: pdfBlob,
+                    filename: fname,
+                    mimeType: 'application/pdf',
+                    title: '2-Page A4 PDF Ready!',
+                    isPdf: true
+                });
+                showToast('PDF Ready! Download start ho gaya (popup se bhi save/share karein).');
             } catch (err) {
                 console.error('PDF generation error:', err);
                 showToast('PDF Error: ' + (err.message || 'Dobara try karein'), true);
@@ -3247,39 +3465,318 @@
             downloadCompleteAnalysisPdf();
         }
 
-        async function downloadScoreCardPng() {
-            const el = document.getElementById('scoreCardExportBox');
-            if (!el || typeof html2canvas === 'undefined') {
-                return showToast('Export library abhi load ho rahi hai, 2 second baad try karein!', true);
+        // CRISP NATIVE HTML5 CANVAS SCORE CARD RENDERER (Instant, Zero Clipping, Zero CORS Errors!)
+        async function renderScoreCardToCanvas(r) {
+            const W = 1080;
+            const H = 1520;
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+
+            const qrImg = await loadImageAsync(MHARO_QR_PNG_DATA_URI);
+            const symImg = await loadImageAsync(getSymbolImgSrc(r.setSymbol));
+            const logoImg = await loadImageAsync('logo.png');
+            const s = r.session;
+            const shiftStr = formatShiftFullLabel(r.exam, s.shiftKey);
+
+            // Outer card border
+            drawRoundRectCanvas(ctx, 20, 20, W - 40, H - 40, 34);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#d8b4fe';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Header Banner
+            ctx.save();
+            drawRoundRectCanvas(ctx, 20, 20, W - 40, 152, 34);
+            ctx.clip();
+            const hGrad = ctx.createLinearGradient(20, 20, W - 20, 172);
+            hGrad.addColorStop(0, '#3b0764');
+            hGrad.addColorStop(0.55, '#6d28d9');
+            hGrad.addColorStop(1, '#be185d');
+            ctx.fillStyle = hGrad;
+            ctx.fillRect(20, 20, W - 40, 152);
+            ctx.restore();
+
+            if (logoImg) {
+                drawRoundRectCanvas(ctx, 48, 48, 92, 92, 20);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.drawImage(logoImg, 54, 54, 80, 80);
             }
+            const tx = logoImg ? 160 : 54;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#fde047';
+            ctx.font = '800 20px Inter, sans-serif';
+            ctx.fillText('MHARO EXAM  •  OFFICIAL SCORE CARD', tx, 64);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 32px Inter, sans-serif';
+            ctx.fillText(String(r.exam.name).slice(0, 44), tx, 104);
+
+            ctx.fillStyle = '#fce7f3';
+            ctx.font = '600 21px Inter, sans-serif';
+            ctx.fillText(shiftStr.slice(0, 62), tx, 140);
+
+            // Candidate Info 4-Box Grid
+            const px = 48;
+            const cw = W - px * 2;
+            const infoY = 198;
+            const infoBoxes = [
+                ['CANDIDATE', s.name || 'QUICK CHECK'],
+                ['ROLL NO.', s.rollNo || '—'],
+                ['CATEGORY', s.category || 'General'],
+                ['MODE', r.savedToHistory ? 'Saved History' : 'Quick Check']
+            ];
+            const ibGap = 16;
+            const ibW = (cw - ibGap * 3) / 4;
+            infoBoxes.forEach((b, i) => {
+                const bx = px + i * (ibW + ibGap);
+                drawRoundRectCanvas(ctx, bx, infoY, ibW, 86, 16);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fill();
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '700 16px Inter, sans-serif';
+                ctx.fillText(b[0], bx + 16, infoY + 26);
+                ctx.fillStyle = i === 3 ? '#047857' : '#0f172a';
+                ctx.font = '800 21px Inter, sans-serif';
+                ctx.fillText(String(b[1]).slice(0, 14), bx + 16, infoY + 58);
+            });
+
+            // Paper Set + Official Symbol Strip
+            const setY = 306;
+            drawRoundRectCanvas(ctx, px, setY, cw, 114, 20);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            drawRoundRectCanvas(ctx, px + 18, setY + 14, 152, 86, 14);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.stroke();
+
+            if (symImg) {
+                ctx.drawImage(symImg, px + 30, setY + 28, 56, 56);
+                ctx.fillStyle = '#3b0764';
+                ctx.font = '800 26px "JetBrains Mono", monospace';
+                ctx.fillText(r.paperCode, px + 94, setY + 58);
+            } else {
+                ctx.fillStyle = '#3b0764';
+                ctx.font = '800 26px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${r.paperCode} ${getSymbolPlainText(r.setSymbol)}`, px + 94, setY + 58);
+                ctx.textAlign = 'left';
+            }
+
+            ctx.fillStyle = '#7e22ce';
+            ctx.font = '800 17px Inter, sans-serif';
+            ctx.fillText('YOUR SHIFT & PAPER SET', px + 194, setY + 38);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 32px Inter, sans-serif';
+            ctx.fillText(`${r.resolvedSet}   (Code: ${r.paperCode})`, px + 194, setY + 78);
+
+            if (r.wasAutoDetected) {
+                drawRoundRectCanvas(ctx, W - px - 210, setY + 34, 190, 44, 22);
+                ctx.fillStyle = '#fef3c7';
+                ctx.fill();
+                ctx.strokeStyle = '#f59e0b';
+                ctx.stroke();
+                ctx.fillStyle = '#78350f';
+                ctx.font = '800 18px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Auto-Detected', W - px - 115, setY + 57);
+                ctx.textAlign = 'left';
+            }
+
+            // RAW MARKS Hero Box
+            const heroY = 444;
+            const heroH = 228;
+            const rGrad = ctx.createLinearGradient(px, heroY, px + cw, heroY + heroH);
+            rGrad.addColorStop(0, '#4338ca');
+            rGrad.addColorStop(0.5, '#5b21b6');
+            rGrad.addColorStop(1, '#7e22ce');
+            drawRoundRectCanvas(ctx, px, heroY, cw, heroH, 26);
+            ctx.fillStyle = rGrad;
+            ctx.fill();
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#e9d5ff';
+            ctx.font = '800 22px Inter, sans-serif';
+            ctx.fillText('RAW MARKS', W / 2, heroY + 42);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 84px Inter, sans-serif';
+            ctx.fillText(r.rawScore.toFixed(4), W / 2, heroY + 114);
+
+            ctx.fillStyle = '#e9d5ff';
+            ctx.font = '700 24px Inter, sans-serif';
+            ctx.fillText(`out of ${r.maxMarks}`, W / 2, heroY + 162);
+
+            const qualPct = Number(r.exam.qualPct) || 40;
+            const qualMarks = Math.round(r.maxMarks * (qualPct / 100));
+            const isQual = r.rawScore >= qualMarks;
+            const qTxt = isQual ? `Above qualifying marks (${qualPct}% = ${qualMarks})` : `Below qualifying marks (${qualPct}% = ${qualMarks})`;
+            drawRoundRectCanvas(ctx, W / 2 - 230, heroY + 180, 460, 38, 19);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.fillStyle = isQual ? '#047857' : '#be123c';
+            ctx.font = '800 19px Inter, sans-serif';
+            ctx.fillText(qTxt, W / 2, heroY + 200);
+
+            // 6-Stat Breakdown Grid (2 rows x 3 cols)
+            const stY = 698;
+            const stGap = 18;
+            const stW = (cw - stGap * 2) / 3;
+            const stH = 104;
+            const stats6 = [
+                ['Attempted', String(r.attempted), '#f8fafc', '#cbd5e1', '#475569', '#0f172a'],
+                ['Correct', String(r.correct), '#ecfdf5', '#a7f3d0', '#047857', '#047857'],
+                ['Wrong', String(r.wrong), '#fff1f2', '#fecdd3', '#be123c', '#dc2626'],
+                ['Marked E', String(r.markedE), '#eff6ff', '#bfdbfe', '#1d4ed8', '#1d4ed8'],
+                ['Left Blank', String(r.blank), '#fffbeb', '#fde68a', '#b45309', '#d97706'],
+                ['Deleted', String(r.deleted), '#f1f5f9', '#cbd5e1', '#475569', '#334155']
+            ];
+            stats6.forEach((st, idx) => {
+                const col = idx % 3;
+                const row = Math.floor(idx / 3);
+                const sx = px + col * (stW + stGap);
+                const sy = stY + row * (stH + stGap);
+                drawRoundRectCanvas(ctx, sx, sy, stW, stH, 20);
+                ctx.fillStyle = st[2];
+                ctx.fill();
+                ctx.strokeStyle = st[3];
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = st[4];
+                ctx.font = '700 20px Inter, sans-serif';
+                ctx.fillText(st[0], sx + stW / 2, sy + 32);
+                ctx.fillStyle = st[5];
+                ctx.font = '800 38px Inter, sans-serif';
+                ctx.fillText(st[1], sx + stW / 2, sy + 72);
+            });
+
+            // Negative marks summary line
+            const negY = 948;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#475569';
+            ctx.font = '700 22px Inter, sans-serif';
+            ctx.fillText(`Negative marks lost:  -${r.totalLost.toFixed(4)}   (Correct: +${r.posScore.toFixed(2)} | Wrong: -${r.negWrong.toFixed(2)} | Blank: -${r.negBlank.toFixed(2)})`, px + 4, negY);
+
+            // 3-Column Live Rank Cards
+            const rkY = 982;
+            const rkH = 114;
+            const ranks3 = [
+                ['OVERALL RANK', `${r.overallRank.toLocaleString('en-IN')} of ${r.totalAll.toLocaleString('en-IN')}`, '#faf5ff', '#d8b4fe', '#7e22ce', '#3b0764'],
+                ['SHIFT RANK', `${r.shiftRank.toLocaleString('en-IN')} of ${r.totalShift.toLocaleString('en-IN')}`, '#f0f9ff', '#bae6fd', '#0369a1', '#0c4a6e'],
+                ['CATEGORY RANK', `${r.catRank.toLocaleString('en-IN')} of ${r.totalCat.toLocaleString('en-IN')}`, '#fdf4ff', '#f5d0fe', '#a21caf', '#701a75']
+            ];
+            ranks3.forEach((rk, idx) => {
+                const rx = px + idx * (stW + stGap);
+                drawRoundRectCanvas(ctx, rx, rkY, stW, rkH, 20);
+                ctx.fillStyle = rk[2];
+                ctx.fill();
+                ctx.strokeStyle = rk[3];
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = rk[4];
+                ctx.font = '800 18px Inter, sans-serif';
+                ctx.fillText(rk[0], rx + stW / 2, rkY + 34);
+                ctx.fillStyle = rk[5];
+                ctx.font = '800 30px Inter, sans-serif';
+                ctx.fillText(rk[1], rx + stW / 2, rkY + 78);
+            });
+
+            // Accuracy & Timestamp Info Strip
+            const acc = r.attempted > 0 ? ((r.correct / r.attempted) * 100).toFixed(1) : '0.0';
+            drawRoundRectCanvas(ctx, px, 1120, cw, 74, 18);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#334155';
+            ctx.font = '700 20px Inter, sans-serif';
+            ctx.fillText(`Accuracy: ${acc}%   •   Marking: +${r.posMark} / -${r.negWrongUnit}   •   Generated: ${new Date().toLocaleDateString('en-IN')}`, W / 2, 1158);
+
+            // Bottom Branded Website Link & Scannable QR Code Footer (100% Unclipped!)
+            const fY = 1220;
+            const fH = 240;
+            const fGrad = ctx.createLinearGradient(px, fY, px + cw, fY + fH);
+            fGrad.addColorStop(0, '#3b0764');
+            fGrad.addColorStop(0.55, '#581c87');
+            fGrad.addColorStop(1, '#9d174d');
+            drawRoundRectCanvas(ctx, px, fY, cw, fH, 26);
+            ctx.fillStyle = fGrad;
+            ctx.fill();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#fde047';
+            ctx.font = '800 24px Inter, sans-serif';
+            ctx.fillText('MHARO EXAM  •  APNA OMR & LIVE RANK CHECK KAREIN', px + 34, fY + 62);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 36px "JetBrains Mono", monospace';
+            ctx.fillText('https://mharo-exam.vercel.app', px + 34, fY + 124);
+
+            ctx.fillStyle = '#fbcfe8';
+            ctx.font = '600 21px Inter, sans-serif';
+            ctx.fillText('QR code scan karein ya link par jaakar free scorecard banayein!', px + 34, fY + 182);
+
+            if (qrImg) {
+                const qBoxX = px + cw - 210;
+                const qBoxY = fY + 24;
+                drawRoundRectCanvas(ctx, qBoxX, qBoxY, 182, 192, 18);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.drawImage(qrImg, qBoxX + 13, qBoxY + 10, 156, 156);
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#3b0764';
+                ctx.font = '800 15px Inter, sans-serif';
+                ctx.fillText('SCAN TO CHECK', qBoxX + 91, qBoxY + 178);
+            }
+
+            return canvas;
+        }
+
+        async function downloadScoreCardPng() {
+            const r = lastScoreReport;
+            if (!r) return showToast('Pehle OMR check karein!', true);
             showToast('Generating HD Score Card PNG...');
             try {
                 if (document.fonts && document.fonts.ready) {
                     await document.fonts.ready;
                 }
-                const targetWidth = Math.max(el.offsetWidth, 440);
-                const canvas = await html2canvas(el, {
-                    scale: 2,
-                    backgroundColor: '#ffffff',
-                    useCORS: true,
-                    logging: false,
-                    scrollX: 0,
-                    scrollY: -window.scrollY,
-                    width: targetWidth,
-                    windowWidth: Math.max(window.innerWidth, targetWidth + 32),
-                    onclone: (clonedDoc) => {
-                        const clonedBox = clonedDoc.getElementById('scoreCardExportBox');
-                        if (clonedBox) {
-                            clonedBox.style.width = targetWidth + 'px';
-                            clonedBox.style.overflow = 'visible';
-                        }
-                    }
-                });
-                const fname = `MharoExam_ScoreCard_${lastScoreReport?.paperCode || 'OMR'}.png`;
+                const canvas = await renderScoreCardToCanvas(r);
+                const dataUrl = canvas.toDataURL('image/png');
+                const fname = `MharoExam_ScoreCard_${r.paperCode || 'OMR'}_${r.resolvedSet.replace(/\s+/g, '')}.png`;
                 canvas.toBlob((blob) => {
                     if (!blob) return showToast('PNG banane mein error aaya!', true);
-                    triggerBlobDownload(blob, fname);
-                    showToast('Score Card PNG Download ho gaya!');
+                    openExportReadyModal({
+                        blob,
+                        filename: fname,
+                        mimeType: 'image/png',
+                        title: 'Score Card PNG Ready!',
+                        isPdf: false,
+                        dataUrl
+                    });
+                    showToast('Score Card PNG Ready! Download ya Share karein.');
                 }, 'image/png');
             } catch (err) {
                 console.error('ScoreCard PNG error:', err);
@@ -3296,6 +3793,7 @@
                     await document.fonts.ready;
                 }
                 const canvas = await renderOmrSheetToCanvas(r);
+                const dataUrl = canvas.toDataURL('image/png');
                 const fname = `MharoExam_OMR_${r.paperCode || 'Sheet'}_${r.resolvedSet.replace(/\s+/g, '')}.png`;
                 canvas.toBlob(async (blob) => {
                     if (!blob) return showToast('OMR PNG banane mein error aaya!', true);
@@ -3314,8 +3812,15 @@
                             }
                         }
                     }
-                    triggerBlobDownload(blob, fname);
-                    showToast(mode === 'share' ? 'HD OMR Image Download ho gayi — ab WhatsApp par share karein!' : 'HD OMR PNG Download ho gayi!');
+                    openExportReadyModal({
+                        blob,
+                        filename: fname,
+                        mimeType: 'image/png',
+                        title: 'HD OMR Sheet PNG Ready!',
+                        isPdf: false,
+                        dataUrl
+                    });
+                    showToast('HD OMR PNG Ready! Download ya Share karein.');
                 }, 'image/png');
             } catch (err) {
                 console.error('OMR Canvas Export error:', err);
@@ -3373,7 +3878,7 @@
             }
         }
 
-        // ==================== TAB 3: LIVE SHIFT ANALYTICS ====================
+        // ==================== TAB 3: LIVE SHIFT COMPARISON & SCORE DISTRIBUTION ====================
         async function renderShiftAnalytics() {
             const picker = document.getElementById('analyticsExamPicker');
             const ex = examsList.find(e => e.id === picker.value) || activeExam;
@@ -3387,41 +3892,98 @@
             } catch (e) {}
 
             const overallAvg = subs.length ? (subs.reduce((a, s) => a + Number(s.rawMarks || 0), 0) / subs.length) : 0;
-            document.getElementById('analyticsExamTitle').textContent = `${ex.name} — Shift Stats`;
+            const highestAll = subs.length ? Math.max(...subs.map(s => Number(s.rawMarks || 0))) : 0;
+
+            document.getElementById('analyticsExamTitle').textContent = `${ex.name} — Shift Comparison`;
             document.getElementById('statTotalSheets').textContent = subs.length.toLocaleString('en-IN');
             document.getElementById('statAvgScore').textContent = overallAvg.toFixed(2);
+            document.getElementById('statHighestScore').textContent = highestAll.toFixed(2);
 
-            let hardestName = '—';
-            let lowestAvg = Infinity;
             const shifts = ex.shifts || [];
-
-            document.getElementById('shiftAnalyticsList').innerHTML = shifts.map(s => {
+            const shiftMetrics = shifts.map(s => {
                 const optVal = getShiftOptionValue(s);
                 const dispStr = `${s.name}${s.date ? ' (' + formatDisplayDate(s.date) + ')' : ''}`;
                 const sSubs = subs.filter(x => (x.shiftKey && x.shiftKey === optVal) || x.shiftId === dispStr || x.shiftId === s.name);
-                const avg = sSubs.length ? (sSubs.reduce((a, x) => a + Number(x.rawMarks || 0), 0) / sSubs.length) : 0;
-                if (sSubs.length > 0 && avg < lowestAvg) { lowestAvg = avg; hardestName = dispStr; }
-                const barPct = maxM > 0 ? Math.min(100, Math.round((avg / maxM) * 100)) : 0;
+                const scores = sSubs.map(x => Number(x.rawMarks || 0));
+                const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+                const hi = scores.length ? Math.max(...scores) : 0;
+                const lo = scores.length ? Math.min(...scores) : 0;
+                return { s, dispStr, count: sSubs.length, avg, hi, lo };
+            });
 
+            const activeShifts = shiftMetrics.filter(m => m.count > 0);
+            let hardestObj = null, easiestObj = null;
+            if (activeShifts.length >= 1) {
+                hardestObj = activeShifts.reduce((a, b) => (b.avg < a.avg ? b : a));
+                if (activeShifts.length >= 2) {
+                    easiestObj = activeShifts.reduce((a, b) => (b.avg > a.avg ? b : a));
+                }
+            }
+
+            document.getElementById('statHardestShift').textContent = hardestObj ? hardestObj.dispStr : '—';
+
+            document.getElementById('shiftAnalyticsList').innerHTML = shiftMetrics.map(m => {
+                const barPct = maxM > 0 ? Math.min(100, Math.max(0, Math.round((m.avg / maxM) * 100))) : 0;
+                let diffBadge = '';
+                if (m.count > 0 && activeShifts.length >= 2) {
+                    if (hardestObj && m.dispStr === hardestObj.dispStr) {
+                        diffBadge = '<span class="text-[9.5px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">Tough Shift</span>';
+                    } else if (easiestObj && m.dispStr === easiestObj.dispStr) {
+                        diffBadge = '<span class="text-[9.5px] font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">High Scoring</span>';
+                    } else {
+                        diffBadge = '<span class="text-[9.5px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">Moderate</span>';
+                    }
+                }
                 return `
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2">
-                    <div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <b class="text-xs sm:text-sm text-slate-900">${s.name}</b>
-                            <span class="text-[10px] font-bold text-slate-500">${s.date ? formatDisplayDate(s.date) + ' • ' : ''}${s.session}</span>
-                            <span class="text-[10px] font-bold bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full">${sSubs.length} sheets</span>
+                            <b class="text-xs sm:text-sm text-slate-900">${m.s.name}</b>
+                            <span class="text-[10px] font-bold text-slate-500">${m.s.date ? formatDisplayDate(m.s.date) + ' • ' : ''}${m.s.session}</span>
+                            ${diffBadge}
                         </div>
-                        <div class="w-40 sm:w-56 h-2 bg-slate-200 rounded-full mt-2 overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-purple-600 to-pink-500 rounded-full" style="width: ${barPct}%"></div>
-                        </div>
+                        <span class="text-[10px] font-extrabold bg-purple-100 text-purple-900 px-2.5 py-0.5 rounded-full">${m.count} sheets</span>
                     </div>
-                    <div class="text-right shrink-0">
-                        <span class="text-xs font-extrabold text-slate-800 block">Avg: ${avg.toFixed(2)} / ${maxM}</span>
+                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-purple-700 to-pink-500 rounded-full transition-all duration-300" style="width: ${barPct}%"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between text-[11px] font-bold text-slate-600">
+                        <span>Avg: <b class="text-purple-900">${m.avg.toFixed(2)}</b> / ${maxM}</span>
+                        <span>Highest: <b class="text-emerald-700">${m.count ? m.hi.toFixed(2) : '—'}</b></span>
+                        <span>Lowest: <b class="text-rose-600">${m.count ? m.lo.toFixed(2) : '—'}</b></span>
                     </div>
                 </div>`;
             }).join('');
 
-            document.getElementById('statHardestShift').textContent = hardestName;
+            // Render Score Distribution Bar Chart
+            const brackets = [
+                { lbl: `80%+ (${Math.round(maxM * 0.8)}+)`, min: maxM * 0.8, max: Infinity, color: 'from-emerald-500 to-teal-600', count: 0 },
+                { lbl: `60% – 80% (${Math.round(maxM * 0.6)}–${Math.round(maxM * 0.8)})`, min: maxM * 0.6, max: maxM * 0.8, color: 'from-sky-500 to-blue-600', count: 0 },
+                { lbl: `40% – 60% (${Math.round(maxM * 0.4)}–${Math.round(maxM * 0.6)})`, min: maxM * 0.4, max: maxM * 0.6, color: 'from-purple-500 to-indigo-600', count: 0 },
+                { lbl: `Below 40% (<${Math.round(maxM * 0.4)})`, min: -Infinity, max: maxM * 0.4, color: 'from-rose-400 to-pink-600', count: 0 }
+            ];
+            subs.forEach(s => {
+                const sc = Number(s.rawMarks || 0);
+                const b = brackets.find(br => sc >= br.min && sc < br.max);
+                if (b) b.count++;
+            });
+
+            const distEl = document.getElementById('scoreDistBars');
+            if (distEl) {
+                distEl.innerHTML = brackets.map(b => {
+                    const pct = subs.length ? Math.round((b.count / subs.length) * 100) : 0;
+                    return `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs">
+                        <div class="flex justify-between font-bold text-slate-700 mb-1">
+                            <span>${b.lbl}</span>
+                            <span>${b.count} students (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r ${b.color} rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
         }
 
         // ==================== OWNER LIVE DASHBOARD ====================
@@ -3861,13 +4423,49 @@
             onCmsKeySelectionChange(false);
         }
 
+        // Smart Key Parser: Supports "A,B,C,D", "ABCD...", "1. A  2. B  3. *", "Q1: A  Q2: Deleted", Excel tab lists!
         function parseAnswerTokens(rawText) {
             const upper = (rawText || '').trim().toUpperCase();
             if (!upper) return [];
-            if (upper.includes(',') || upper.includes(' ') || upper.includes('\n')) {
-                return upper.split(/[\s,]+/).map(t => t.trim()).filter(Boolean);
+
+            // Fast path: pure compact string like "ABCDABCD..."
+            if (/^[ABCD]+$/.test(upper)) {
+                return upper.split('');
             }
-            return upper.replace(/[^ABCDE]/g, '').split('');
+
+            // Normalize common deleted/bonus markers & strip question numbering like "Q1.", "12)", "105-", "105:"
+            let cleaned = upper
+                .replace(/\b(DELETED|DELETE|BONUS|DROP|CANCELLED|CANCEL)\b/g, ' DEL ')
+                .replace(/D\*/g, ' DEL ')
+                .replace(/\*/g, ' DEL ')
+                .replace(/(?:^|[\s,;\|])Q?\.?\s*\d{1,3}\s*[\)\.\-:\t]+\s*/g, ' ')
+                .replace(/[\|\t;\(\)\[\]]/g, ' ');
+
+            const rawParts = cleaned.split(/[\s,]+/).map(t => t.trim()).filter(Boolean);
+            const result = [];
+            for (const tok of rawParts) {
+                if (tok === 'DEL' || tok === 'X' || tok === '#') {
+                    result.push('DEL');
+                } else if (tok === 'A' || tok === 'B' || tok === 'C' || tok === 'D' || tok === 'E') {
+                    result.push(tok);
+                } else if (/^[ABCD]+$/.test(tok)) {
+                    for (const ch of tok) result.push(ch);
+                }
+            }
+            return result;
+        }
+
+        function smartCleanCmsKeyTextarea() {
+            const ta = document.getElementById('cmsAnswerKeyTextarea');
+            const ex = examsList.find(e => e.id === document.getElementById('cmsKeyExamSelect').value) || examsList[0];
+            const totalQ = Number(ex.totalQuestions) || 120;
+            const tokens = parseAnswerTokens(ta.value);
+            if (!tokens.length) return showToast('Pehle koi Answer Key paste karein!', true);
+            cmsWorkingKeyArray = tokens;
+            ta.value = tokens.join(',');
+            updateCmsKeyCountBadge(totalQ);
+            renderVisualKeyBubblesGrid(totalQ);
+            showToast(`Smart Clean complete: ${tokens.length} / ${totalQ} answers extract ho gaye!`);
         }
 
         function renderVisualKeyBubblesGrid(totalQ) {
@@ -4130,7 +4728,8 @@
             openSetSelectorModal, populateModalSetDropdown, closeSetSelectorModal, applyModalShiftAndSet,
             triggerPwaInstall, closePwaInstallModal, resumeSavedOmrDraft, discardSavedOmrDraft,
             tapEntryBubble, jumpToNextBlankQuestion, fillRemainingWithE, clearAllOMR, editOmrAnswers,
-            calculateAndShowScoreCard, adjustOmrZoom, resetOmrZoom,
+            calculateAndShowScoreCard, setOmrFilter, adjustOmrZoom, resetOmrZoom,
+            closeExportReadyModal, shareCurrentExportFile,
             copyScoreCardSummary, shareScoreCardSummary, downloadCompleteAnalysisPdf, printScoreCardSafe, downloadScoreCardPng, exportOmrHtml2Canvas,
             loadUserExamHistory, deleteHistoryItem, renderShiftAnalytics,
             openAdminCms, closeAdminCms, switchCmsTab, jumpToCmsSet,
@@ -4138,7 +4737,7 @@
             pickSymbolFromGrid, updateCmsSymbolPreview, uploadCustomSymbolImage, toggleSymbolPickerDrawer, applyCodeToAllSetsInShift, applyCetGraduationPreset,
             updateTempShift, addFullDayTwoShifts, addShiftEditorRow, removeShiftEditorRow, resetExamEditorForm,
             saveExamFromCms, editExamInCms, toggleExamActive, deleteExamFromCms,
-            onCmsKeySelectionChange, onCmsTextareaLiveEdit, setSingleQuestionKey,
+            onCmsKeySelectionChange, onCmsTextareaLiveEdit, smartCleanCmsKeyTextarea, setSingleQuestionKey,
             clearCurrentSetAnswerKey, savePaperCodeAndKey, loadAdminSubmissionsList
         });
 
